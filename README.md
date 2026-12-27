@@ -5,7 +5,8 @@
 
 Een custom integratie die uit je **eigen Home Assistant-meetdata** berekent wat je huis werkelijk
 nodig heeft: warmteverlies, stookgrens en afgifte van je radiatoren of vloer. Daaruit volgt een
-**onderbouwd stooklijnadvies**, met een stooklijngrafiek en een **read-only dashboard**.
+**onderbouwd stooklijnadvies**, met een stooklijngrafiek en een **read-only dashboard dat
+automatisch wordt geïnstalleerd**.
 
 Gemaakt voor de DeWarmte Pomp MP/AO met de community-integratie
 [`dewarmte`](https://github.com/ronald-willems/dewarmte-homeassistant). Werkt ook met andere
@@ -47,14 +48,14 @@ per dag (punten per maand gekleurd), anti-pendel-ondergrens (rood).*
 | **Pendelen** | Minimale modulatie, anti-pendel-ondergrens, pendelaandeel per buitentemperatuur |
 | **Grafiek** | Image-entiteit met huidige lijn, advies, benodigde aanvoer per dag en alle meetpunten van het stookseizoen |
 | **Live** | Buiten-, binnen-, aanvoer- en retourtemperatuur, warmte- en stroomvermogen (W), COP, afstand tot de stooklijn |
-| **Dashboard** | Kant-en-klaar, read-only, 4 tabbladen; generator vult zelf de juiste entity_id's in |
+| **Dashboard** | Wordt automatisch aangemaakt in de zijbalk (**Stooklijnanalyse**), read-only, 4 tabbladen |
 | **Automatisch** | Vindt de stooklijn van de DeWarmte-integratie; rekent opnieuw bij een stooklijnwijziging en elke 6 uur |
 
 ---
 
 ## Vereisten
 
-- Home Assistant **2024.11** of nieuwer (getest op 2026.12).
+- Home Assistant **2024.11** of nieuwer (in gebruik op 2026.12).
 - Sensoren met **langetermijnstatistieken** (`state_class: measurement` voor temperatuur/vermogen,
   `total_increasing` voor energie). Controleer onder *Ontwikkelhulpmiddelen → Statistieken*.
 - Minimaal **7 volledige dagen** data voor het eerste advies; betrouwbaar na 2–3 weken wisselend weer.
@@ -65,29 +66,16 @@ per dag (punten per maand gekleurd), anti-pendel-ondergrens (rood).*
 
 ## Installatie
 
-### Via HACS / Marketplace (aanbevolen)
 1. Open **HACS** (Marketplace) → menu **⋮** → **Aangepaste repositories**.
 2. Repository: `https://github.com/promuta/DeWarmte-Stooklijnanalyse`, type **Integratie**.
 3. Zoek *DeWarmte Stooklijnanalyse* → **Downloaden**.
 4. Herstart Home Assistant.
-5. **Instellingen → Apparaten & diensten → Integratie toevoegen → DeWarmte Stooklijnanalyse**.
+5. **Instellingen → Apparaten & diensten → Integratie toevoegen → DeWarmte Stooklijnanalyse**
+   en doorloop de twee stappen (zie [Configuratie](#configuratie)).
 
-Updates verschijnen daarna automatisch in HACS.
-
-### Handmatig
-Kopieer `custom_components/dewarmte_stooklijn` naar `/config/custom_components/` (op Home Assistant
-OS via SSH: `/homeassistant/custom_components/`) en herstart.
-
-### Overstappen van een handmatige installatie
-Je bestaande configuratie (sensoren, instellingen, entity_id's) staat in Home Assistant zelf en
-blijft behouden. Maak een backup van de oude map, voeg de repository toe in HACS en kies
-**Downloaden**; HACS overschrijft de map. Herstart daarna.
-
-```bash
-mkdir -p /homeassistant/backups_stooklijn
-cp -a /homeassistant/custom_components/dewarmte_stooklijn \
-      /homeassistant/backups_stooklijn/dewarmte_stooklijn_$(date +%Y%m%d%H%M)
-```
+Daarna verschijnt **Stooklijnanalyse** in de zijbalk. Ververs de browser (Ctrl+F5) als je het niet
+direct ziet. Updates verschijnen automatisch in HACS; na een update en herstart is ook het
+dashboard bijgewerkt.
 
 ---
 
@@ -108,7 +96,8 @@ cp -a /homeassistant/custom_components/dewarmte_stooklijn \
 | Elektrische energie | *Electricity Consumption Energy* | nee |
 
 Vermogen in W of kW en energie in Wh of kWh worden automatisch omgerekend.
-Voor de live-sensoren en pendeldetectie zijn **warmtevermogen** en **elektrisch vermogen** nodig.
+Voor de live-sensoren, *Warmtepomp draait* en de pendeldetectie zijn **warmtevermogen** en
+**elektrisch vermogen** nodig.
 
 > Tado via HomeKit geeft de temperatuur vaak alleen als attribuut. Maak dan een template-sensor:
 > ```yaml
@@ -128,6 +117,10 @@ De integratie zoekt bij de DeWarmte-integratie de `number`-entiteiten
 Je kunt ze altijd zelf wijzigen; leeg = automatisch zoeken.
 
 ### Opties (Instellingen → DeWarmte Stooklijnanalyse → Configureren)
+
+Het instellingenscherm heeft vier secties: *Bronsensoren*, *Ingestelde stooklijn (DeWarmte)*,
+*Analyse* en *Geavanceerd*. Bij het toevoegen van de integratie zie je alleen de eerste twee;
+de rest stel je daarna in via **Configureren**.
 
 **Analyse**
 
@@ -160,10 +153,26 @@ Je kunt ze altijd zelf wijzigen; leeg = automatisch zoeken.
 
 ## Dashboard
 
+### Automatisch geïnstalleerd
+Bij elke start registreert de integratie zelf een dashboard **Stooklijnanalyse** op
+`/dewarmte-stooklijn`, zichtbaar in de zijbalk. Je hoeft niets te kopiëren of in
+`configuration.yaml` op te nemen.
+
+- **Juiste entiteiten.** De integratie zoekt haar eigen entiteiten op in het entiteitenregister,
+  dus het dashboard werkt ook als Home Assistant andere entity_id's heeft gekozen of je ze hebt hernoemd.
+- **Altijd actueel.** Het dashboard wordt bij elke start opnieuw opgebouwd uit het meegeleverde
+  template. Na een update van de integratie zie je dus direct de nieuwe versie.
+- **Niets in `.storage`.** Er wordt niets in je Home Assistant-opslag geschreven. Verwijder je de
+  integratie, dan verdwijnt het dashboard ook.
+- **Bestaande dashboards blijven ongemoeid.** Gebruik je zelf al het pad `/dewarmte-stooklijn`,
+  dan wordt er niets overschreven en staat er een waarschuwing in het logboek.
+
+### Read-only
 Het dashboard gebruikt **alleen entiteiten van deze integratie**: sensoren, één binaire sensor,
 de grafiek en de knop **Herbereken**. Er staan geen thermostaat-, `number`-, `select`- of
-schakelaar-entiteiten op, dus je kunt vanaf het dashboard niets aan de warmtepomp wijzigen.
-De generator controleert dit en weigert een dashboard met bedienbare entiteiten.
+schakelaar-entiteiten op, dus vanaf het dashboard kun je niets aan de warmtepomp wijzigen.
+Het dashboard zelf is ook niet te bewerken: het draait in YAML-modus en opslaan wordt geweigerd.
+De generator controleert bij het opbouwen dat er geen bedienbare entiteiten in staan.
 
 ### Tabbladen
 
@@ -174,34 +183,16 @@ De generator controleert dit en weigert een dashboard met bedienbare entiteiten.
 | **Analyse** | Warmteverlies, stookgrens, afgifte, gemeten COP, pendelen per buitentemperatuur, trends 7 dagen |
 | **Status** | Analysestatus, meldingen, gebruikte data, stooklijnkoppeling |
 
-### Installeren
-De generator zoekt de echte entity_id's op in het entiteitenregister, dus het werkt ook als
-Home Assistant andere namen heeft gekozen. Voer na het instellen van de integratie via SSH uit:
+### Eigen aanpassingen
+Wil je het dashboard aanpassen of kaarten in een ander dashboard gebruiken, genereer dan een
+YAML-bestand met je eigen entity_id's en gebruik dat als basis:
 
 ```bash
 python3 /homeassistant/custom_components/dewarmte_stooklijn/dashboard/render_dashboard.py
 ```
 
-Uitvoer: `/homeassistant/dashboards/dewarmte_stooklijn.yaml`. Daarna één van beide:
-
-**A. Als YAML-dashboard** (wordt bijgewerkt als je de generator opnieuw draait). Voeg toe aan
-`configuration.yaml` (samenvoegen als er al een `lovelace:`-blok is) en herstart:
-```yaml
-lovelace:
-  dashboards:
-    stooklijn-analyse:
-      mode: yaml
-      title: Stooklijn
-      icon: mdi:heat-pump
-      show_in_sidebar: true
-      filename: dashboards/dewarmte_stooklijn.yaml
-```
-
-**B. In een bestaand UI-dashboard**: nieuw dashboard → ✏️ → **⋮ → Raw configuratie-editor** →
-inhoud van het bestand plakken → opslaan.
-
-`dashboards/dewarmte_stooklijn.yaml` in deze repository is een voorbeeld met standaardnamen
-(`sensor.dewarmte_stooklijnanalyse_*`).
+Uitvoer: `/homeassistant/dashboards/dewarmte_stooklijn.yaml`. Plak de inhoud in een nieuw dashboard
+via ✏️ → **⋮ → Raw configuratie-editor**. Dat dashboard is van jou en wordt bij updates niet aangeraakt.
 
 ---
 
@@ -219,7 +210,7 @@ Alle entiteiten horen bij het apparaat **DeWarmte Stooklijnanalyse**.
 | Warmteverlies | W/K | Warmteverliescoëfficiënt *H* |
 | Stookgrens | °C | Buitentemperatuur waarboven geen warmte nodig is |
 | Warmtevraag bij ontwerptemp | W | *H* · (stookgrens − ontwerptemp) |
-| Minimale modulatie (+ gemeten) | W | Gebruikte en gemeten minimale modulatie |
+| Minimale modulatie (+ gemeten) | W | Gebruikte en gemeten minimale modulatie; attribuut *bron* = ingesteld of gemeten |
 | Ondergrens aanvoer anti-pendel | °C | Laagste aanvoer waarbij de afgifte de minimale modulatie kwijt kan |
 | Pendelen onvermijdelijk boven | °C | Boven deze buitentemperatuur is de vraag kleiner dan de minimale modulatie |
 | Pendelaandeel | % | Deel van de uren met pomp aan dat een pendeluur was |
@@ -242,30 +233,34 @@ Alle entiteiten horen bij het apparaat **DeWarmte Stooklijnanalyse**.
 | Geschatte warmtevraag nu | W | max(0, *H* · (stookgrens − buiten)) |
 | Warmtepomp draait (binary) | – | stroom ≥ drempel (of warmte ≥ drempel) |
 
+Verschilwaarden (delta's en afwijkingen) staan in °C, maar zonder temperatuurklasse. Zo rekent
+Home Assistant ze niet om alsof het absolute temperaturen zijn.
+
 ---
 
 ## Hoe de integratie is opgebouwd
 
 ```
 custom_components/dewarmte_stooklijn/
-├── __init__.py          setup: coordinator starten, platforms laden
-├── manifest.json        metadata (domein, versie, afhankelijkheden)
-├── const.py             configuratiesleutels en standaardwaarden
-├── config_flow.py       instellingenscherm (secties: sensoren, stooklijn, analyse, geavanceerd)
-├── discovery.py         vindt de stooklijn-entiteiten van de DeWarmte-integratie
-├── coordinator.py       leest recorder-statistieken, leest stooklijn, roept analyse aan; live waarden
-├── analysis.py          rekenkern (pure Python, zonder Home Assistant, volledig getest)
-├── live.py              live afgeleide waarden (pure Python)
-├── chart.py             SVG-stooklijngrafiek (pure Python)
-├── sensor.py            analyse- en live-sensoren
-├── binary_sensor.py     Warmtepomp draait
-├── image.py             Stooklijngrafiek
-├── button.py            Herbereken
-├── entity.py            gedeelde apparaatinformatie
-├── translations/        nl.json, en.json
+├── __init__.py            setup: coordinator starten, platforms laden, dashboard registreren
+├── manifest.json          metadata (domein, versie, afhankelijkheden)
+├── const.py               configuratiesleutels en standaardwaarden
+├── config_flow.py         instellingenscherm (secties: sensoren, stooklijn, analyse, geavanceerd)
+├── discovery.py           vindt de stooklijn-entiteiten van de DeWarmte-integratie
+├── coordinator.py         leest recorder-statistieken, leest stooklijn, roept analyse aan; live waarden
+├── analysis.py            rekenkern (pure Python, zonder Home Assistant, volledig getest)
+├── live.py                live afgeleide waarden (pure Python)
+├── chart.py               SVG-stooklijngrafiek (pure Python)
+├── sensor.py              analyse- en live-sensoren
+├── binary_sensor.py       Warmtepomp draait
+├── image.py               Stooklijngrafiek
+├── button.py              Herbereken
+├── entity.py              gedeelde apparaatinformatie
+├── dashboard_install.py   registreert het read-only dashboard in de zijbalk
+├── translations/          nl.json, en.json
 └── dashboard/
-    ├── template.yaml        dashboard met placeholders
-    └── render_dashboard.py  vult entity_id's in uit het entiteitenregister
+    ├── template.yaml          dashboard met placeholders
+    └── render_dashboard.py    vult entity_id's in; ook los te draaien voor eigen dashboards
 ```
 
 ```mermaid
@@ -282,18 +277,22 @@ flowchart LR
   AN --> CH[chart.py → Stooklijngrafiek]
   AN --> LIVE
   LIVE --> LS[Live-sensoren]
-  SENS & LS & CH --> DASH[Read-only dashboard]
+  TPL[dashboard/template.yaml] --> DI[dashboard_install.py]
+  SENS & LS & CH --> DI
+  DI --> DASH[Read-only dashboard<br/>/dewarmte-stooklijn]
   BTN[Herbereken] --> COORD
 ```
 
-**Verloop van een berekening**
-1. De **coordinator** start elke 6 uur, bij een wijziging van een stooklijn-entiteit of via **Herbereken**.
-2. Hij haalt de **uurstatistieken** (gemiddelde, minimum, maximum, som) van alle bronsensoren op
+**Verloop**
+1. Bij het starten laadt de integratie haar entiteiten en registreert daarna het dashboard
+   (`dashboard_install.py`). Mislukt dat, dan wordt het gelogd en draait de analyse gewoon door.
+2. De **coordinator** rekent elke 6 uur, bij een wijziging van een stooklijn-entiteit of via **Herbereken**.
+3. Hij haalt de **uurstatistieken** (gemiddelde, minimum, maximum, som) van alle bronsensoren op
    uit de recorder, over de langste van analyse- en grafiekperiode.
-3. Hij leest de **ingestelde stooklijn** (S1/S2) uit de DeWarmte-entiteiten.
-4. **`analysis.py`** berekent alles (zie hieronder) in een aparte thread, zodat Home Assistant niet hapert.
-5. Sensoren, grafiek en dashboard worden bijgewerkt. De **live-sensoren** volgen daarnaast direct
-   de bronsensoren en gebruiken het laatste analyseresultaat (lijnen, warmteverlies).
+4. Hij leest de **ingestelde stooklijn** (S1/S2) uit de DeWarmte-entiteiten.
+5. **`analysis.py`** berekent alles (zie hieronder) in een aparte thread, zodat Home Assistant niet hapert.
+6. Sensoren en grafiek worden bijgewerkt. De **live-sensoren** volgen daarnaast direct de
+   bronsensoren en gebruiken het laatste analyseresultaat (lijnen, warmteverlies).
 
 De rekenkern heeft geen Home Assistant nodig en wordt in CI getest op een gesimuleerd stookseizoen
 met bekende woningeigenschappen.
@@ -368,7 +367,7 @@ meest voorkomt.
 - Uit DeWarmte: lijn door $(S1_{buiten}, S1_{aanvoer})$ en $(S2_{buiten}, S2_{aanvoer})$,
   uitgedrukt bij ontwerp- en voetpunt. In vaste-aanvoermodus: de vaste temperatuur.
 - Reserve: regressie van de *Target Temperature*-sensor, daarna van de gemeten aanvoer
-  (alleen indicatief: Tado-uit en pendelen drukken de gemeten aanvoer).
+  (alleen indicatief: thermostaat-uit en pendelen drukken de gemeten aanvoer).
 
 ### 8. Pendelanalyse
 Per band van 2 °C buitentemperatuur, alleen uren met pomp **aan**:
@@ -392,7 +391,7 @@ Per band van 2 °C buitentemperatuur, alleen uren met pomp **aan**:
 1. Laat de integratie minstens 2–3 weken met wisselend weer meten.
 2. Vergelijk in de grafiek de **blauwe punten** met de **oranje lijn**: hoe verder de lijn erboven
    ligt, hoe meer ruimte om te verlagen.
-3. Pas de stooklijn in stappen van **1–2 K** aan in de DeWarmte-app en wacht **2–3 dagen**.
+3. Pas de stooklijn in stappen van **1–2 °C** aan in de DeWarmte-app en wacht **2–3 dagen**.
 4. Let op *Binnen t.o.v. gewenst* en *Pendelaandeel*. Wordt het te koud of nemen de pendeluren
    toe, ga dan een stap terug of kies adviesmodus *Weinig starts*.
 5. Het advies bij −10 °C is doorgetrokken uit mildere dagen zolang er geen vorstdagen zijn gemeten:
@@ -410,6 +409,9 @@ aan/uit-thermostaat.
 - **Zon, wind, bezoek, open haard** geven spreiding (lagere R²); meer dagen middelt dat uit.
 - De berekening veronderstelt een constante flow en een lineair warmteverlies.
 - Alleen data die Home Assistant zelf heeft opgeslagen; oudere seizoenen ontbreken.
+- De automatische dashboardregistratie gebruikt interne onderdelen van Home Assistant (Lovelace).
+  Na een grote Home Assistant-update kan die tijdelijk niet werken; de analyse en sensoren blijven
+  dan gewoon beschikbaar.
 
 ---
 
@@ -417,14 +419,21 @@ aan/uit-thermostaat.
 
 | Symptoom | Oplossing |
 |---|---|
+| Geen **Stooklijnanalyse** in de zijbalk | Home Assistant volledig herstarten, browser verversen (Ctrl+F5) en het logboek controleren (zie hieronder) |
+| Logmelding *er bestaat al een dashboard op /dewarmte-stooklijn* | Je hebt zelf een dashboard op dat pad; geef dat een ander pad |
 | Status *onvoldoende data* | Zie attribuut `messages` van *Analysestatus*; meestal te weinig dagen |
 | *Geen statistieken voor …* | Sensor mist `state_class`; zie *Ontwikkelhulpmiddelen → Statistieken* |
 | Huidige lijn klopt niet | Controleer de koppeling (tab *Status*) en de sectie *Ingestelde stooklijn* |
-| `400: Bad Request` bij Configureren | Opgelost in 0.5.0 |
+| Minimale modulatie wordt niet gebruikt | Attribuut *bron* van *Minimale modulatie* moet `ingesteld` zijn; zet de waarde onder Configureren → Analyse |
 | Live-waarden *onbekend* | Warmtevermogen en elektrisch vermogen moeten als **vermogen**sensor zijn ingesteld |
-| Dashboardtegel *niet gevonden* | Generator opnieuw draaien na instellen en herstart |
+| Melding *eenheid gewijzigd* in Statistieken | Na een eenheidswijziging de oude statistieken **verwijderen**, niet omrekenen |
 
-Logging:
+Logboek van de dashboardinstallatie bekijken (SSH):
+```bash
+ha core logs --lines 3000 | grep -A 25 "dashboard_install" | tail -40
+```
+
+Uitgebreide logging:
 ```yaml
 logger:
   logs:
@@ -448,11 +457,15 @@ python -m pytest -q tests
 | `test_dashboard.py` | Dashboard read-only, entiteitenlijst gelijk aan de code |
 
 CI (GitHub Actions) draait de tests, **hassfest** en de **HACS-validatie** bij elke push.
+De automatische dashboardregistratie wordt niet in CI getest, alleen in een draaiende Home Assistant.
+
+Voor AI-codeerassistenten staan de onderhoudsregels in [`AGENTS.md`](AGENTS.md)
+(en [`CLAUDE.md`](CLAUDE.md) voor Claude Code).
 
 **Nieuwe versie uitbrengen**
 1. Verhoog `version` in `custom_components/dewarmte_stooklijn/manifest.json` en vul `CHANGELOG.md` aan.
 2. Commit en push; wacht tot *Validate* groen is.
-3. GitHub → **Releases → Draft a new release** → tag `v<versie>` (bijv. `v0.5.0`) → **Publish**.
+3. GitHub → **Releases → Draft a new release** → tag `v<versie>` (bijv. `v0.5.4`) → **Publish**.
    De workflow *Release check* controleert dat tag en manifest overeenkomen.
 
 HACS biedt de nieuwe release daarna als update aan.
@@ -461,22 +474,3 @@ HACS biedt de nieuwe release daarna als update aan.
 
 ## Licentie
 MIT – zie [LICENSE](LICENSE). Geen officiële software van DeWarmte; gebruik op eigen risico.
-
-## Dashboard automatisch installeren (v0.5.1)
-
-Na installatie en configuratie registreert de integratie een eigen dashboard
-**Stooklijnanalyse** op `/dewarmte-stooklijn`, zichtbaar in de zijbalk.
-Geen SSH, YAML-kopie of `configuration.yaml` nodig. De bestaande vier tabbladen
-blijven behouden, inclusief de knop **Herbereken**. Alle andere entiteiten
-zijn read-only.
-
-Bij een update wordt uitsluitend het door de integratie beheerde dashboard
-vernieuwd. Een dashboard dat al hetzelfde URL-pad gebruikt, wordt niet overschreven.
-De integratie verwijdert het dashboard niet bij de-installatie. Pas je het beheerde
-dashboard handmatig aan, dan kunnen je wijzigingen bij een volgende update
-worden vervangen; maak voor eigen aanpassingen een kopie via de UI.
-
-**Let op:** dit onderdeel gebruikt Home Assistants interne Lovelace-opslag-API.
-Test op je HA-versie en controleer bij fouten het logboek onder
-`custom_components.dewarmte_stooklijn.dashboard_install`. De stooklijnanalyse
-blijft beschikbaar als dashboardinstallatie mislukt.
