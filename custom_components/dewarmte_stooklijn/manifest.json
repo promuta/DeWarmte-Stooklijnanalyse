@@ -2,6 +2,7 @@
   "domain": "dewarmte_stooklijn",
   "name": "DeWarmte Stooklijnanalyse",
   "after_dependencies": ["dewarmte"],
+  "categories": ["climate"],
   "codeowners": ["@promuta"],
   "config_flow": true,
   "dependencies": ["recorder"],
