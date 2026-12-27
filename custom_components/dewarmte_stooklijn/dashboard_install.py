@@ -1,99 +1,129 @@
-"""Managed Lovelace dashboard installer for DeWarmte Stooklijnanalyse.
+"""Read-only dashboard 'Stooklijnanalyse', gegenereerd door de integratie (v0.5.2).
 
-Uses Lovelace's dashboard collection and LovelaceStorage, not direct .storage writes.
-Only creates a dashboard when the path is free; only updates a dashboard tagged
-as managed by this integration. Leaves user dashboards untouched.
+Bij elke start registreert de integratie een dashboard in YAML-modus op /dewarmte-stooklijn.
+De inhoud wordt in het geheugen opgebouwd uit dashboard/template.yaml, met de echte entity_id's
+uit het entiteitenregister. Gevolgen:
+- niets wordt in .storage geschreven; bij een update van de integratie is het dashboard direct bijgewerkt;
+- het dashboard is in de UI niet te bewerken (alleen-lezen);
+- een bestaand dashboard op hetzelfde pad wordt nooit overschreven;
+- bij het verwijderen/herladen van de integratie verdwijnt het dashboard netjes.
+Een fout hier blokkeert de stooklijnanalyse nooit.
 """
 from __future__ import annotations
 
+import importlib.util
 import logging
 from pathlib import Path
+from typing import Any
 
-from homeassistant import setup
-from homeassistant.components.lovelace.dashboard import LovelaceStorage
+import yaml
+
+from homeassistant.components import frontend
+from homeassistant.components.lovelace.dashboard import LovelaceConfig
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.storage import Store
+
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
+
 URL_PATH = "dewarmte-stooklijn"
 TITLE = "Stooklijnanalyse"
-STORE_KEY = "dewarmte_stooklijn_dashboard_owner"
+ICON = "mdi:heat-pump"
+LOVELACE = "lovelace"
+DASH_DIR = Path(__file__).parent / "dashboard"
+READ_ONLY_MSG = ("Dit dashboard wordt beheerd door DeWarmte Stooklijnanalyse en is alleen-lezen. "
+                 "Maak een kopie als je het wilt aanpassen.")
 
 
-def _entity_map(hass, entry):
-    """Resolve by config-entry unique_id, not localized display name."""
-    from .dashboard.render_dashboard import ENTITIES, build_mapping
+class GeneratedDashboard(LovelaceConfig):
+    """Dashboard uit het geheugen, niet bewerkbaar."""
 
-    reg = er.async_get(hass)
-    found = {}
-    for key, (domain, _) in ENTITIES.items():
-        uid = f"{entry.entry_id}_{key}"
-        eid = reg.async_get_entity_id(domain, "dewarmte_stooklijn", uid)
-        if eid:
-            found[key] = eid
-    mapping, missing = build_mapping(found, "dewarmte_stooklijnanalyse")
-    return mapping, missing
+    dewarmte_stooklijn_managed = True
 
+    def __init__(self, hass: HomeAssistant, data: dict[str, Any]) -> None:
+        super().__init__(hass, URL_PATH, None)
+        self._data = data
 
-def _render(hass, entry, template):
-    from .dashboard.render_dashboard import render
-    import yaml
+    @property
+    def mode(self) -> str:
+        return "yaml"
 
-    mapping, missing = _entity_map(hass, entry)
-    if missing:
-        _LOGGER.warning("Stooklijn-dashboard: ontbrekende entiteiten: %s; standaardnamen gebruikt", missing)
-    text = render(template, mapping)
-    config = yaml.safe_load(text)
-    if not isinstance(config, dict) or not isinstance(config.get("views"), list):
-        raise ValueError("Ongeldig dashboardtemplate")
-    config["title"] = TITLE
-    return config
+    async def async_get_info(self) -> dict[str, Any]:
+        return {"mode": self.mode, "views": len(self._data.get("views", []))}
+
+    async def async_load(self, force: bool) -> dict[str, Any]:
+        return self._data
+
+    async def async_save(self, config: dict[str, Any]) -> None:
+        raise HomeAssistantError(READ_ONLY_MSG)
+
+    async def async_delete(self) -> None:
+        raise HomeAssistantError(READ_ONLY_MSG)
 
 
-async def async_install_dashboard(hass, entry):
-    """Create once and refresh only our managed dashboard. Never block integration setup."""
+def _load_renderer_and_template():
+    """Bestands-I/O: draait in een executor."""
+    spec = importlib.util.spec_from_file_location(
+        f"{DOMAIN}_render_dashboard", DASH_DIR / "render_dashboard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    template = (DASH_DIR / "template.yaml").read_text(encoding="utf-8")
+    return module, template
+
+
+def _dashboards(hass: HomeAssistant) -> dict | None:
+    data = hass.data.get(LOVELACE)
+    dashboards = getattr(data, "dashboards", None)
+    if dashboards is None and isinstance(data, dict):
+        dashboards = data.get("dashboards")
+    return dashboards if isinstance(dashboards, dict) else None
+
+
+@callback
+def _remove(hass: HomeAssistant) -> None:
+    dashboards = _dashboards(hass)
+    if dashboards is not None and getattr(dashboards.get(URL_PATH), "dewarmte_stooklijn_managed", False):
+        dashboards.pop(URL_PATH, None)
+        frontend.async_remove_panel(hass, URL_PATH)
+        _LOGGER.debug("Stooklijn-dashboard verwijderd")
+
+
+async def async_install_dashboard(hass: HomeAssistant, entry: ConfigEntry) -> None:
     try:
-        if not await setup.async_setup_component(hass, "lovelace", {}):
-            _LOGGER.warning("Lovelace is niet beschikbaar; dashboard niet geïnstalleerd")
-            return
-        manager = hass.data.get("lovelace")
-        dashboards = getattr(manager, "dashboards", None)
+        dashboards = _dashboards(hass)
         if dashboards is None:
-            _LOGGER.warning("Lovelace-dashboardcollectie ontbreekt")
+            _LOGGER.warning("Lovelace is niet geladen; stooklijn-dashboard niet geregistreerd")
             return
-        if not dashboards.loaded:
-            await dashboards.async_load()
-        existing = next((d for d in dashboards.async_items() if d.get("url_path") == URL_PATH), None)
-        template_path = Path(__file__).parent / "dashboard" / "template.yaml"
-        template = await hass.async_add_executor_job(template_path.read_text, "utf-8")
-        config = _render(hass, entry, template)
-        owner_store = Store(hass, 1, STORE_KEY)
-        owner = await owner_store.async_load() or {}
-        created_now = existing is None
-        if created_now:
-            created = await dashboards.async_create_item({
-                "url_path": URL_PATH, "mode": "storage", "title": TITLE,
-                "icon": "mdi:heat-pump", "show_in_sidebar": True,
-                "require_admin": False,
-            })
-            existing = created
-            await owner_store.async_save({"dashboard_id": created["id"], "entry_id": entry.entry_id})
-            _LOGGER.info("Stooklijn-dashboard aangemaakt op /%s", URL_PATH)
-        elif existing.get("mode") != "storage":
-            _LOGGER.warning("Dashboardpad /%s is al in gebruik (geen storage-dashboard); niets gewijzigd", URL_PATH)
-            return
-        dashboard_id = existing["id"]
-        if not (owner.get("dashboard_id") == dashboard_id and owner.get("entry_id") == entry.entry_id) and owner:
-            _LOGGER.warning("Dashboard /%s heeft andere eigenaar; niets gewijzigd", URL_PATH)
+        existing = dashboards.get(URL_PATH)
+        ours = getattr(existing, "dewarmte_stooklijn_managed", False)
+        if existing is not None and not ours:
+            _LOGGER.warning("Er bestaat al een dashboard op /%s; niets gewijzigd", URL_PATH)
             return
 
-        storage = LovelaceStorage(hass, {"id": dashboard_id, "url_path": URL_PATH})
-        old = await storage.async_load(False)
-        if not created_now and not owner:
-            _LOGGER.warning("Bestaand dashboard /%s is niet geregistreerd als beheerd; niets overschreven", URL_PATH)
-            return
-        if old != config:
-            await storage.async_save(config)
-            _LOGGER.info("Stooklijn-dashboard bijgewerkt")
-    except Exception:
+        rd, template = await hass.async_add_executor_job(_load_renderer_and_template)
+        reg = er.async_get(hass)
+        found = {}
+        for key, (domain, _name) in rd.ENTITIES.items():
+            eid = reg.async_get_entity_id(domain, DOMAIN, f"{entry.entry_id}_{key}")
+            if eid:
+                found[key] = eid
+        mapping, missing = rd.build_mapping(found, "dewarmte_stooklijnanalyse")
+        if missing:
+            _LOGGER.warning("Stooklijn-dashboard: niet in register gevonden: %s", ", ".join(missing))
+        config = yaml.safe_load(rd.render(template, mapping))
+        if not isinstance(config, dict) or not isinstance(config.get("views"), list):
+            raise ValueError("Ongeldig dashboardtemplate")
+        config["title"] = TITLE
+
+        dashboards[URL_PATH] = GeneratedDashboard(hass, config)
+        frontend.async_register_built_in_panel(
+            hass, LOVELACE, frontend_url_path=URL_PATH, sidebar_title=TITLE,
+            sidebar_icon=ICON, require_admin=False, config={"mode": "yaml"}, update=ours)
+        entry.async_on_unload(lambda: _remove(hass))
+        _LOGGER.info("Stooklijn-dashboard geregistreerd op /%s (%d entiteiten gekoppeld)",
+                     URL_PATH, len(found))
+    except Exception:  # noqa: BLE001 - dashboard mag de analyse nooit blokkeren
         _LOGGER.exception("Dashboardinstallatie mislukt; stooklijnanalyse blijft werken")
