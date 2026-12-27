@@ -178,7 +178,7 @@ De generator controleert bij het opbouwen dat er geen bedienbare entiteiten in s
 
 | Tab | Inhoud |
 |---|---|
-| **Nu** | Buiten/binnen/aanvoer/retour, ΔT, geleverde warmte en opgenomen stroom (W), COP-meter, *Warmtepomp draait*, stooklijn en advies bij de huidige buitentemperatuur, grafieken 24 uur |
+| **Nu** | Buiten/binnen/aanvoer/retour, gewenste kamertemperatuur (berekening), ΔT, geleverde warmte en opgenomen stroom (W), COP-meter, *Warmtepomp draait*, stooklijn en advies bij de huidige buitentemperatuur, grafieken 24 uur |
 | **Stooklijn** | Stooklijngrafiek, advies vs. ingesteld, S1/S2 uit DeWarmte (alleen tekst), berekende stooklijntabel, **Herbereken**, trend 30 dagen |
 | **Analyse** | Warmteverlies, stookgrens, afgifte, gemeten COP, pendelen per buitentemperatuur, trends 7 dagen |
 | **Status** | Analysestatus, meldingen, gebruikte data, stooklijnkoppeling |
@@ -208,6 +208,8 @@ Alle entiteiten horen bij het apparaat **DeWarmte Stooklijnanalyse**.
 | Huidige aanvoer bij ontwerptemp / voetpunt | °C | Ingestelde DeWarmte-lijn, omgerekend naar dezelfde punten |
 | Verschil advies-huidig ontwerptemp / voetpunt | °C | Negatief = lijn kan omlaag |
 | Warmteverlies | W/K | Warmteverliescoëfficiënt *H* |
+| Gewenste kamertemperatuur (berekening) | °C | Kamertemperatuur waarmee het advies is berekend; attribuut *bron* = ingesteld of gemeten mediaan |
+| Gemeten kamertemperatuur (mediaan) | °C | Mediaan van de gemeten kamertemperatuur in de analyseperiode (diagnose) |
 | Stookgrens | °C | Buitentemperatuur waarboven geen warmte nodig is |
 | Warmtevraag bij ontwerptemp | W | *H* · (stookgrens − ontwerptemp) |
 | Minimale modulatie (+ gemeten) | W | Gebruikte en gemeten minimale modulatie; attribuut *bron* = ingesteld of gemeten |

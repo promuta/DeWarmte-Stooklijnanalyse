@@ -50,6 +50,9 @@ SENSORS: tuple[Desc, ...] = (
     _t("current_foot", "Huidige aanvoer bij voetpunt", "current_supply_foot"),
     _t("measured_design", "Gemeten aanvoer bij ontwerptemp", "measured_supply_design", entity_category=DIAG),
     _t("measured_foot", "Gemeten aanvoer bij voetpunt", "measured_supply_foot", entity_category=DIAG),
+    _t("room_target", "Gewenste kamertemperatuur (berekening)", "room_temp_used"),
+    _t("room_measured", "Gemeten kamertemperatuur (mediaan)", "room_temp_measured",
+       entity_category=DIAG),
     _t("balance_point", "Stookgrens", "balance_point"),
     _t("supply_floor", "Ondergrens aanvoer anti-pendel", "supply_floor"),
     _t("cycling_above", "Pendelen onvermijdelijk boven", "cycling_unavoidable_above"),
@@ -94,7 +97,7 @@ LIVE_SENSORS: tuple[Desc, ...] = (
 STATUS_ATTRS = (
     "messages", "days_used", "days_total", "hours_read", "emitter_hours", "emitter_k",
     "emitter_exponent", "delta_t_per_kw", "heat_loss_method", "internal_gains_w",
-    "room_temp_measured", "room_temp_used", "min_modulation_source", "min_modulation_measured_w",
+    "room_temp_measured", "room_temp_used", "room_temp_source", "min_modulation_source", "min_modulation_measured_w",
     "supply_floor", "current_curve_source", "dewarmte_curve", "target_supply_design",
     "target_supply_foot", "r2_target_curve", "measured_supply_design", "measured_supply_foot",
     "r2_current_curve", "pendel_hours", "on_hours", "pendel_ratio", "pendel_per_band",
@@ -135,6 +138,9 @@ class StooklijnSensor(CoordinatorEntity, SensorEntity):
             return {"curve": d.get("curve"), "advice_slope": d.get("advice_slope")}
         if k in ("current_design", "current_foot"):
             return {"bron": d.get("current_curve_source"), "dewarmte": d.get("dewarmte_curve")}
+        if k == "room_target":
+            return {"bron": d.get("room_temp_source"),
+                    "gemeten": d.get("room_temp_measured")}
         if k == "min_modulation":
             return {"bron": d.get("min_modulation_source"),
                     "gemeten_w": d.get("min_modulation_measured_w")}

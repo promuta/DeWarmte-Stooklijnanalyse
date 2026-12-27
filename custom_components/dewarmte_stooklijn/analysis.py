@@ -127,6 +127,8 @@ def analyse(samples: list[HourSample], cfg: Config,
     res["room_temp_measured"] = _r(measured_room)
     t_room = cfg.target_room_temp if cfg.target_room_temp is not None else measured_room
     res["room_temp_used"] = _r(t_room)
+    res["room_temp_source"] = ("ingesteld" if cfg.target_room_temp is not None
+                               else "gemeten mediaan")
 
     # ---------- 1. Warmteverlies ----------
     all_days, res["days_total"] = daily(samples, cfg)

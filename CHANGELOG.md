@@ -1,3 +1,8 @@
+## 0.5.5
+- Sensoren *Gewenste kamertemperatuur (berekening)* (attribuut *bron*: ingesteld of gemeten mediaan)
+  en *Gemeten kamertemperatuur (mediaan)*.
+- Dashboard toont de kamertemperatuur waarmee gerekend wordt op de tabs Nu, Analyse en Status.
+
 ## 0.5.1
 - Automatische installatie en updates van read-only dashboard via Lovelace.
 - Herbereken-knop behouden; bestaande dashboards worden beschermd.

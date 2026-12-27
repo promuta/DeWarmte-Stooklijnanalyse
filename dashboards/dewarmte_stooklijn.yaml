@@ -15,6 +15,8 @@ views:
             name: Buiten
           - entity: sensor.dewarmte_stooklijnanalyse_binnentemperatuur
             name: Binnen
+          - entity: sensor.dewarmte_stooklijnanalyse_gewenste_kamertemperatuur_berekening
+            name: Gewenst (berekening)
           - entity: sensor.dewarmte_stooklijnanalyse_aanvoertemperatuur
             name: Aanvoer (water)
           - entity: sensor.dewarmte_stooklijnanalyse_retourtemperatuur
@@ -81,6 +83,8 @@ views:
             name: Buiten
           - entity: sensor.dewarmte_stooklijnanalyse_binnentemperatuur
             name: Binnen
+          - entity: sensor.dewarmte_stooklijnanalyse_gewenste_kamertemperatuur_berekening
+            name: Gewenst
           - entity: sensor.dewarmte_stooklijnanalyse_aanvoertemperatuur
             name: Aanvoer
           - entity: sensor.dewarmte_stooklijnanalyse_retourtemperatuur
@@ -184,6 +188,10 @@ views:
         entities:
           - entity: sensor.dewarmte_stooklijnanalyse_warmteverlies
             name: Warmteverlies
+          - entity: sensor.dewarmte_stooklijnanalyse_gewenste_kamertemperatuur_berekening
+            name: Gewenste kamertemperatuur (berekening)
+          - entity: sensor.dewarmte_stooklijnanalyse_gemeten_kamertemperatuur_mediaan
+            name: Gemeten kamertemperatuur (mediaan)
           - entity: sensor.dewarmte_stooklijnanalyse_stookgrens
             name: Stookgrens
           - entity: sensor.dewarmte_stooklijnanalyse_warmtevraag_bij_ontwerptemp
@@ -253,6 +261,7 @@ views:
           Dagen gebruikt: {{ state_attr(s,'days_used') }}/{{ state_attr(s,'days_total') }} · afgifte-uren: {{ state_attr(s,'emitter_hours') }}
           Analyse vanaf {{ state_attr(s,'analysis_from') }} · grafiek vanaf {{ state_attr(s,'chart_from') }} ({{ state_attr(s,'chart_days') }} dagen)
           Minimale modulatie: {{ state_attr(s,'min_modulation_source') }}
+          Kamertemperatuur berekening: {{ state_attr(s,'room_temp_used') }} °C ({{ state_attr(s,'room_temp_source') or '-' }}) · gemeten mediaan: {{ state_attr(s,'room_temp_measured') }} °C
           Laatste berekening: {{ state_attr(s,'last_run') }}
 
           {% for m in state_attr(s,'messages') or [] -%}

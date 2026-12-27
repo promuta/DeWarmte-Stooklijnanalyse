@@ -31,6 +31,8 @@ ENTITIES = {
     "current_foot": ("sensor", "Huidige aanvoer bij voetpunt"),
     "measured_design": ("sensor", "Gemeten aanvoer bij ontwerptemp"),
     "measured_foot": ("sensor", "Gemeten aanvoer bij voetpunt"),
+    "room_target": ("sensor", "Gewenste kamertemperatuur (berekening)"),
+    "room_measured": ("sensor", "Gemeten kamertemperatuur (mediaan)"),
     "balance_point": ("sensor", "Stookgrens"),
     "supply_floor": ("sensor", "Ondergrens aanvoer anti-pendel"),
     "cycling_above": ("sensor", "Pendelen onvermijdelijk boven"),
