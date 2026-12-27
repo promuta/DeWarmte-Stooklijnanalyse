@@ -32,7 +32,7 @@ def _t(key, name, res, **kw):
 
 
 def _k(key, name, res, **kw):
-    return Desc(key=key, name=name, key_res=res, native_unit_of_measurement="K",
+    return Desc(key=key, name=name, key_res=res, native_unit_of_measurement=T,
                 suggested_display_precision=1, state_class=MEAS, **kw)
 
 

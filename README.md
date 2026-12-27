@@ -215,7 +215,7 @@ Alle entiteiten horen bij het apparaat **DeWarmte Stooklijnanalyse**.
 |---|---|---|
 | Advies aanvoer bij ontwerptemp / voetpunt | °C | Geadviseerde stooklijnpunten |
 | Huidige aanvoer bij ontwerptemp / voetpunt | °C | Ingestelde DeWarmte-lijn, omgerekend naar dezelfde punten |
-| Verschil advies-huidig ontwerptemp / voetpunt | K | Negatief = lijn kan omlaag |
+| Verschil advies-huidig ontwerptemp / voetpunt | °C | Negatief = lijn kan omlaag |
 | Warmteverlies | W/K | Warmteverliescoëfficiënt *H* |
 | Stookgrens | °C | Buitentemperatuur waarboven geen warmte nodig is |
 | Warmtevraag bij ontwerptemp | W | *H* · (stookgrens − ontwerptemp) |
@@ -233,12 +233,12 @@ Alle entiteiten horen bij het apparaat **DeWarmte Stooklijnanalyse**.
 | Entiteit | Eenheid | Berekening |
 |---|---|---|
 | Buiten-, Binnen-, Aanvoer-, Retourtemperatuur | °C | Bronsensor |
-| Delta-T aanvoer-retour | K | aanvoer − retour |
+| Delta-T aanvoer-retour | °C | aanvoer − retour |
 | Geleverd warmtevermogen / Opgenomen elektrisch vermogen | W | Bronsensor, omgerekend naar W |
 | COP actueel | – | warmte / stroom (alleen als stroom ≥ drempel) |
 | Stooklijn-aanvoer nu / Advies-aanvoer nu | °C | Lijn bij de huidige buitentemperatuur |
-| Aanvoer t.o.v. stooklijn | K | aanvoer − stooklijn-aanvoer nu |
-| Binnen t.o.v. gewenst | K | binnen − gewenste kamertemperatuur |
+| Aanvoer t.o.v. stooklijn | °C | aanvoer − stooklijn-aanvoer nu |
+| Binnen t.o.v. gewenst | °C | binnen − gewenste kamertemperatuur |
 | Geschatte warmtevraag nu | W | max(0, *H* · (stookgrens − buiten)) |
 | Warmtepomp draait (binary) | – | stroom ≥ drempel (of warmte ≥ drempel) |
 
