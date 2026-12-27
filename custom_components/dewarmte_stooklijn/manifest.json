@@ -2,7 +2,7 @@
   "domain": "dewarmte_stooklijn",
   "name": "DeWarmte Stooklijnanalyse",
   "after_dependencies": [
-    "dewarmte"
+    "dewarmte", "lovelace"
   ],
   "categories": [
     "climate"
