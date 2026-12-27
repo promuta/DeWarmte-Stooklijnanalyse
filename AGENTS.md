@@ -79,8 +79,11 @@ hacs.json, README.md, CHANGELOG.md, LICENSE, requirements_test.txt
   `c` = mediaan(ΔT aanvoer-retour / P).
 - Benodigde aanvoer: `T_kamer + (P/K)^(1/n) + c·P/2 + marge`.
 - Minimale modulatie: ingesteld of percentiel van vermogen in continue uren; ondergrens anti-pendel.
-- Advieslijn: rechte lijn ≥ benodigde aanvoer op elk punt, minimale gewogen overschrijding
-  (gewicht = voorkomen buitentemperatuur). Modus `weinig_starts` gebruikt ook de ondergrens.
+- Advieslijn: rechte lijn ≥ benodigde aanvoer op elk punt van `cover_temp` tot de stookgrens,
+  minimale gewogen overschrijding (gewicht = voorkomen buitentemperatuur), exact via puntparen.
+  Modus `weinig_starts` gebruikt ook de ondergrens.
+- **Invariant:** ontwerp- en voetpunt (`design_temp`, `foot_temp`) zijn alleen uitdrukpunten en
+  mogen de lijn nooit beïnvloeden (`tests/test_curve_invariance.py`).
 - Pendelanalyse per 2 K buitentemperatuur.
 Wijzig je formules: werk ook de sectie "De berekening in detail" in `README.md` bij en houd
 `tests/test_analysis.py` groen (die herleidt de bekende woning uit de simulatie).

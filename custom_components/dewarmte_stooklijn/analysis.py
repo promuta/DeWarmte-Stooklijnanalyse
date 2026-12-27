@@ -5,7 +5,8 @@
 3. Minimale modulatie (ingesteld, of percentiel van continue uren) -> anti-pendel-ondergrens.
 4. Benodigde aanvoer(t) = vraag + marge (modus 'weinig_starts': ook >= ondergrens).
 5. Advieslijn: rechte lijn die nergens onder de benodigde aanvoer komt en daarboven zo weinig
-   mogelijk overschiet, gewogen naar hoe vaak elke buitentemperatuur voorkomt.
+   mogelijk overschiet, gewogen naar hoe vaak elke buitentemperatuur voorkomt. Bepaald over
+   een vast bereik (cover_temp .. stookgrens); ontwerp- en voetpunt zijn alleen uitdrukpunten.
 6. Huidige lijn: DeWarmte-stooklijn > regressie doeltemp-sensor > gemeten aanvoer.
 7. Pendelanalyse per 2 K buitentemperatuur.
 8. Grafiekdata over de grafiekperiode: alle dagpunten en alle continue uren.
@@ -43,6 +44,7 @@ class Config:
     min_running_elec: float = 80.0
     design_temp: float = -10.0
     foot_temp: float = 15.0
+    cover_temp: float = -10.0  # laagste buitentemperatuur waarvoor het advies moet dekken
     min_days: int = 7
     min_day_hours: int = 20
     max_day_temp: float = 16.0
@@ -323,9 +325,14 @@ def analyse(samples: list[HourSample], cfg: Config,
             return None
         return t_room + (p / K) ** (1 / n) + (c * p / 2 if c else 0) + cfg.margin
 
-    curve = []
-    t = cfg.design_temp
-    while t <= cfg.foot_temp + 1e-9:
+    # Bereik waarover de lijn moet voldoen: vast, onafhankelijk van ontwerp- en voetpunt.
+    # Boven de stookgrens is geen warmte nodig (pomp uit), dus daar geldt geen eis.
+    t_lo, t_hi = float(cfg.cover_temp), min(t_bal, 25.0)
+    res["advice_range"] = [_r(t_lo), _r(t_hi)]
+    curve, pts = [], []  # pts: onafgeronde waarden voor de berekening
+    k = 0
+    while t_lo + k <= t_hi + 1e-9:
+        t = t_lo + k
         d = demand_supply(t)
         if floor is not None and cfg.advice_mode == "weinig_starts" and (d is None or floor > d):
             v, src_pt = floor, "ondergrens"
@@ -334,14 +341,16 @@ def analyse(samples: list[HourSample], cfg: Config,
         else:
             v, src_pt = None, "geen vraag"
         curve.append({"buiten": t, "aanvoer": _r(v), "bron": src_pt})
-        t += 1
+        if v is not None:
+            pts.append((t, v))
+        k += 1
     res["curve"] = curve
     res["advice_mode"] = cfg.advice_mode
 
-    pts = [(p["buiten"], p["aanvoer"]) for p in curve if p["aanvoer"] is not None]
-    if len(pts) < 3 or pts[0][0] != cfg.design_temp:
+    if len(pts) < 3:
         res["status"] = "onvoldoende data"
-        msgs.append("Stookgrens ligt te laag om een lijn te bepalen.")
+        msgs.append(f"Stookgrens ({t_bal:.1f} °C) ligt te dicht bij de laagste buitentemperatuur "
+                    f"voor advies ({t_lo:.0f} °C) om een lijn te bepalen.")
         return res
     hist: dict[int, int] = {}
     for s in samples:
@@ -349,39 +358,36 @@ def analyse(samples: list[HourSample], cfg: Config,
             hist[round(s.t_out)] = hist.get(round(s.t_out), 0) + 1
     tot = sum(hist.values()) or 1
     w = {t: 1.0 + 100.0 * hist.get(round(t), 0) / tot for t, _ in pts}
-    td, tf = cfg.design_temp, cfg.foot_temp
-    span = tf - td
-    clamp = lambda v: max(cfg.min_supply, min(cfg.max_supply, v))
 
-    def need_line(yd_):
-        """Laagste voetpunt bij gegeven ontwerppunt zodat lijn >= alle punten."""
-        yf_ = -1e9
-        for t, y in pts:
-            if t == td:
-                if yd_ < y - 1e-9:
-                    return None
-                continue
-            yf_ = max(yf_, yd_ + (y - yd_) * span / (t - td))
-        return yf_
-
+    # Exact: minimaliseer sum w*(L(t)-y) onder L(t) >= y. Het optimum is een lijn door twee punten
+    # van de bovenste omhullende, dus alle puntparen proberen is voldoende.
     best = None
-    y_lo = pts[0][1]
-    for i in range(0, 151):  # ontwerppunt 0..15 K boven benodigd, stap 0,1
-        yd_ = y_lo + i * 0.1
-        yf_ = need_line(yd_)
-        if yf_ is None:
-            continue
-        cost = sum(w[t] * (yd_ + (yf_ - yd_) * (t - td) / span - y) for t, y in pts)
-        if best is None or cost < best[0] - 1e-9:
-            best = (cost, yd_, yf_)
-    _, yd, yf = best
+    for i in range(len(pts)):
+        for j in range(i + 1, len(pts)):
+            (x1, y1), (x2, y2) = pts[i], pts[j]
+            b = (y2 - y1) / (x2 - x1)
+            a = y1 - b * x1
+            if any(y > a + b * x + 1e-9 for x, y in pts):
+                continue
+            cost = sum(w[x] * (a + b * x - y) for x, y in pts)
+            if best is None or cost < best[0] - 1e-12:
+                best = (cost, a, b)
+    _, a_line, b_line = best
+    at = lambda t: a_line + b_line * t
+    clamp = lambda v: max(cfg.min_supply, min(cfg.max_supply, v))
+    yd, yf = at(cfg.design_temp), at(cfg.foot_temp)
+    span = cfg.foot_temp - cfg.design_temp
     res["advice_supply_design"] = round(clamp(yd), 1)
     res["advice_supply_foot"] = round(clamp(yf), 1)
     res["advice_slope"] = round((res["advice_supply_design"] - res["advice_supply_foot"]) / span, 3)
+    if clamp(yd) != yd or clamp(yf) != yf:
+        msgs.append(f"Advies begrensd op min./max. aanvoer bij ontwerp- of voetpunt "
+                    f"(lijn: {yd:.1f} / {yf:.1f} °C). Kies punten binnen {t_lo:.0f}..{t_hi:.0f} °C "
+                    f"of pas min./max. aanvoer aan.")
     if cur:
         res["delta_design"] = round(res["advice_supply_design"] - cur[0], 1)
         res["delta_foot"] = round(res["advice_supply_foot"] - cur[1], 1)
-    if floor is not None and cfg.advice_mode == "efficient" and res["advice_supply_foot"] < floor:
+    if floor is not None and cfg.advice_mode == "efficient" and at(t_hi) < floor:
         msgs.append(f"Adviesmodus 'efficient': bij zacht weer ligt de lijn onder de anti-pendel-"
                     f"ondergrens ({floor:.1f} °C); de pomp maakt daar kortere cycli. Kies "
                     f"'weinig starts' als minder starts belangrijker is dan rendement.")

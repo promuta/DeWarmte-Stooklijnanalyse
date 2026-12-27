@@ -1,3 +1,11 @@
+## 0.5.7
+- Fix: advieslijn hing af van de gekozen ontwerp- en voetpunttemperatuur (vooral in modus
+  *weinig starts*). De lijn wordt nu bepaald over een vast bereik: nieuwe optie *Laagste
+  buitentemperatuur voor advies* (standaard −10 °C) tot de stookgrens. Ontwerp- en voetpunt
+  zijn alleen nog uitdrukpunten.
+- Advieslijn wordt exact berekend in plaats van met een raster van 0,1 K.
+- Melding als het advies op min./max. aanvoer wordt begrensd.
+
 ## 0.5.6
 - Historiegrafieken op het dashboard gebruiken de ingestelde bronsensoren (DeWarmte/Tado),
   zodat ze ook de periode van vóór de installatie van deze integratie tonen.

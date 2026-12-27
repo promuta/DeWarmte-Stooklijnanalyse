@@ -226,6 +226,7 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
             min_running_elec=min_elec,
             design_temp=design,
             foot_temp=foot,
+            cover_temp=float(o.get(CONF_COVER_TEMP, -10.0)),
             min_days=int(float(o[CONF_MIN_DAYS])),
             min_day_hours=int(float(o[CONF_MIN_DAY_HOURS])),
             max_day_temp=float(o[CONF_MAX_DAY_TEMP]),
