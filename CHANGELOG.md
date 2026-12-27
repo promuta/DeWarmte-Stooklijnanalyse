@@ -1,0 +1,29 @@
+# Changelog
+
+## 0.5.0
+- Read-only dashboard (4 tabbladen: Nu, Stooklijn, Analyse, Status) met eigen entity_id's.
+- 13 live dashboard-sensoren (buiten/binnen/aanvoer/retour, ΔT, warmte- en stroomvermogen in W,
+  COP actueel, stooklijn- en advies-aanvoer bij de huidige buitentemperatuur, afwijkingen,
+  geschatte warmtevraag) en binaire sensor *Warmtepomp draait*.
+- Dashboard-generator die entity_id's uit het entiteitenregister haalt en bedienbare entiteiten weigert.
+- Geschikt als HACS/Marketplace custom repository (`hacs.json`, manifest-metadata, CI met hassfest/HACS/tests).
+- Engelse vertaling van het configuratiescherm.
+- Fix: configuratiescherm gaf `400: Bad Request` door een getalveld zonder eenheid.
+
+## 0.4.2
+- Grafiek toont alle dagpunten en continue uren over een instelbare grafiekperiode (standaard stookseizoen).
+
+## 0.4.1
+- Advieslijn volgt de benodigde aanvoer, gewogen naar voorkomende buitentemperaturen; adviesmodus *efficiënt* / *weinig starts*.
+
+## 0.4.0
+- Stooklijngrafiek als image-entiteit.
+
+## 0.3.0
+- Stooklijn-entiteiten en alle parameters instelbaar; secties in het instellingenscherm.
+
+## 0.2.x
+- Huidige stooklijn automatisch uit de DeWarmte-integratie (S1/S2); anti-pendel-ondergrens; pendelanalyse.
+
+## 0.1.0
+- Eerste versie: warmteverlies, stookgrens, afgifte en stooklijnadvies uit recorder-statistieken.

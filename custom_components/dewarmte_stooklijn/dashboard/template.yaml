@@ -1,0 +1,272 @@
+# DeWarmte Stooklijnanalyse – read-only dashboard
+# Gegenereerd door render_dashboard.py. Bevat uitsluitend entiteiten van deze integratie;
+# geen thermostaat-, number-, select- of schakelaar-entiteiten. Enige actie: Herbereken.
+title: Stooklijnanalyse
+views:
+  - title: Nu
+    path: nu
+    icon: mdi:heat-pump
+    cards:
+      - type: entities
+        title: Temperaturen
+        show_header_toggle: false
+        entities:
+          - entity: @@outdoor_now@@
+            name: Buiten
+          - entity: @@room_now@@
+            name: Binnen
+          - entity: @@supply_now@@
+            name: Aanvoer (water)
+          - entity: @@return_now@@
+            name: Retour (water)
+          - entity: @@delta_t_now@@
+            name: ΔT aanvoer-retour
+      - type: entities
+        title: Vermogen
+        show_header_toggle: false
+        entities:
+          - entity: @@running@@
+            name: Warmtepomp draait
+          - entity: @@heat_power_now@@
+            name: Geleverde warmte
+          - entity: @@elec_power_now@@
+            name: Opgenomen stroom
+          - entity: @@cop_now@@
+            name: COP actueel
+          - entity: @@heat_demand_now@@
+            name: Geschatte warmtevraag huis
+      - type: horizontal-stack
+        cards:
+          - type: gauge
+            entity: @@cop_now@@
+            name: COP
+            min: 0
+            max: 7
+            needle: true
+            severity:
+              green: 3.5
+              yellow: 2.5
+              red: 0
+          - type: gauge
+            entity: @@heat_power_now@@
+            name: Warmte
+            unit: W
+            min: 0
+            max: 12000
+            needle: true
+          - type: gauge
+            entity: @@elec_power_now@@
+            name: Stroom
+            unit: W
+            min: 0
+            max: 4000
+            needle: true
+      - type: entities
+        title: Stooklijn op dit moment
+        show_header_toggle: false
+        entities:
+          - entity: @@curve_target_now@@
+            name: Ingestelde stooklijn bij huidige buitentemp
+          - entity: @@advice_target_now@@
+            name: Advieslijn bij huidige buitentemp
+          - entity: @@supply_vs_curve_now@@
+            name: Aanvoer t.o.v. stooklijn
+          - entity: @@room_vs_target_now@@
+            name: Binnen t.o.v. gewenst
+      - type: history-graph
+        title: Temperaturen – 24 uur
+        hours_to_show: 24
+        entities:
+          - entity: @@outdoor_now@@
+            name: Buiten
+          - entity: @@room_now@@
+            name: Binnen
+          - entity: @@supply_now@@
+            name: Aanvoer
+          - entity: @@return_now@@
+            name: Retour
+          - entity: @@curve_target_now@@
+            name: Stooklijn
+      - type: history-graph
+        title: Vermogen – 24 uur
+        hours_to_show: 24
+        entities:
+          - entity: @@heat_power_now@@
+            name: Warmte
+          - entity: @@elec_power_now@@
+            name: Stroom
+          - entity: @@heat_demand_now@@
+            name: Warmtevraag huis
+      - type: history-graph
+        title: COP en draaien – 24 uur
+        hours_to_show: 24
+        entities:
+          - entity: @@cop_now@@
+            name: COP
+          - entity: @@running@@
+            name: Draait
+
+  - title: Stooklijn
+    path: stooklijn
+    icon: mdi:chart-bell-curve
+    cards:
+      - type: picture-entity
+        entity: @@chart@@
+        name: Stooklijn – huidig, benodigd en advies
+        show_state: false
+        show_name: true
+      - type: entities
+        title: Stooklijnadvies
+        show_header_toggle: false
+        entities:
+          - entity: @@advice_design@@
+            name: Advies bij ontwerptemp
+          - entity: @@advice_foot@@
+            name: Advies bij voetpunt
+          - entity: @@current_design@@
+            name: Ingesteld bij ontwerptemp
+          - entity: @@current_foot@@
+            name: Ingesteld bij voetpunt
+          - entity: @@delta_design@@
+            name: Verschil ontwerptemp
+          - entity: @@delta_foot@@
+            name: Verschil voetpunt
+          - type: divider
+          - entity: @@recalc@@
+            name: Herbereken
+      - type: markdown
+        title: Stooklijn in DeWarmte (alleen lezen)
+        content: |
+          {% set c = state_attr('@@status@@', 'dewarmte_curve') or {} %}
+          {% if c.s1 and c.s2 %}
+          | Punt | Buiten | Aanvoer |
+          |:--|--:|--:|
+          | S1 | {{ c.s1[0] }} °C | {{ c.s1[1] }} °C |
+          | S2 | {{ c.s2[0] }} °C | {{ c.s2[1] }} °C |
+          {% if c.modus %}Modus: {{ c.modus }}{% endif %}
+          {% else %}
+          Stooklijn van DeWarmte niet gevonden. Controleer de koppeling onder *Configureren*.
+          {% endif %}
+
+          Wijzigen doe je in de DeWarmte-app; dit dashboard leest alleen.
+      - type: markdown
+        title: Berekende stooklijn
+        content: |
+          {% set s = '@@status@@' %}
+          {% set a = '@@advice_design@@' %}
+          Adviesmodus: **{{ state_attr(s,'advice_mode') or '-' }}** · Huidige lijn uit: {{ state_attr(s,'current_curve_source') or '-' }}
+
+          | Buiten | Benodigde aanvoer | Bepaald door |
+          |--:|--:|:--|
+          {% for p in state_attr(a,'curve') or [] -%}
+          | {{ p.buiten }} °C | {{ p.aanvoer if p.aanvoer is not none else '-' }} °C | {{ p.bron }} |
+          {% endfor %}
+      - type: history-graph
+        title: Advies vs. ingesteld – 30 dagen
+        hours_to_show: 720
+        entities:
+          - entity: @@advice_design@@
+            name: Advies koud punt
+          - entity: @@current_design@@
+            name: Ingesteld koud punt
+          - entity: @@advice_foot@@
+            name: Advies warm punt
+          - entity: @@current_foot@@
+            name: Ingesteld warm punt
+
+  - title: Analyse
+    path: analyse
+    icon: mdi:home-thermometer-outline
+    cards:
+      - type: entities
+        title: Woning
+        show_header_toggle: false
+        entities:
+          - entity: @@heat_loss@@
+            name: Warmteverlies
+          - entity: @@balance_point@@
+            name: Stookgrens
+          - entity: @@design_demand@@
+            name: Warmtevraag bij ontwerptemp
+          - entity: @@emitter_power@@
+            name: Afgiftevermogen radiatoren (ΔT30)
+          - entity: @@cop@@
+            name: Gemeten COP (analyseperiode)
+          - entity: @@r2@@
+            name: Fitkwaliteit (R²)
+      - type: entities
+        title: Pendelen
+        show_header_toggle: false
+        entities:
+          - entity: @@pendel_ratio@@
+            name: Pendelaandeel
+          - entity: @@min_modulation@@
+            name: Minimale modulatie (gebruikt)
+          - entity: @@min_modulation_measured@@
+            name: Minimale modulatie (gemeten)
+          - entity: @@supply_floor@@
+            name: Ondergrens aanvoer
+          - entity: @@cycling_above@@
+            name: Pendelen onvermijdelijk boven
+      - type: markdown
+        title: Pendelen per buitentemperatuur
+        content: |
+          {% set s = '@@status@@' %}
+          {{ state_attr(s,'pendel_hours') or 0 }} van {{ state_attr(s,'on_hours') or 0 }} uren aan waren pendeluren.
+
+          | Buiten | Uren aan | Pendel | Aanvoer stabiel | Aanvoer pendel |
+          |:--|--:|--:|--:|--:|
+          {% for b in state_attr(s,'pendel_per_band') or [] -%}
+          | {{ b.buiten }} °C | {{ b.uren_aan }} | {{ b.pendel_pct }} % | {{ b.aanvoer_stabiel if b.aanvoer_stabiel is not none else '-' }} | {{ b.aanvoer_pendel if b.aanvoer_pendel is not none else '-' }} |
+          {% endfor %}
+      - type: history-graph
+        title: Temperaturen – 7 dagen
+        hours_to_show: 168
+        entities:
+          - entity: @@outdoor_now@@
+            name: Buiten
+          - entity: @@room_now@@
+            name: Binnen
+          - entity: @@supply_now@@
+            name: Aanvoer
+          - entity: @@curve_target_now@@
+            name: Stooklijn
+      - type: history-graph
+        title: Vermogen – 7 dagen
+        hours_to_show: 168
+        entities:
+          - entity: @@heat_power_now@@
+            name: Warmte
+          - entity: @@elec_power_now@@
+            name: Stroom
+
+  - title: Status
+    path: status
+    icon: mdi:information-outline
+    cards:
+      - type: markdown
+        title: Analysestatus
+        content: |
+          {% set s = '@@status@@' %}
+          {% set c = state_attr(s,'dewarmte_curve') or {} %}
+          **Status:** {{ states(s) }}
+          Dagen gebruikt: {{ state_attr(s,'days_used') }}/{{ state_attr(s,'days_total') }} · afgifte-uren: {{ state_attr(s,'emitter_hours') }}
+          Analyse vanaf {{ state_attr(s,'analysis_from') }} · grafiek vanaf {{ state_attr(s,'chart_from') }} ({{ state_attr(s,'chart_days') }} dagen)
+          Minimale modulatie: {{ state_attr(s,'min_modulation_source') }}
+          Laatste berekening: {{ state_attr(s,'last_run') }}
+
+          {% for m in state_attr(s,'messages') or [] -%}
+          - {{ m }}
+          {% endfor %}
+
+          **Stooklijnkoppeling**
+          {% for k, v in (c.mapping or {}).items() -%}
+          - {{ k }}: `{{ v }}` ({{ (c.mapping_bron or {}).get(k, '') }})
+          {% endfor %}
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: @@status@@
+            name: Analysestatus
+          - entity: @@recalc@@
+            name: Herbereken

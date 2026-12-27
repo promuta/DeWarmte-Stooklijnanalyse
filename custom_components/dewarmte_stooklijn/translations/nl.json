@@ -1,0 +1,199 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DeWarmte Stooklijnanalyse – sensoren",
+        "description": "Kies de bronsensoren. Alle sensoren moeten langetermijnstatistieken hebben.",
+        "data": {
+          "outdoor_sensor": "Buitentemperatuur",
+          "room_sensor": "Kamertemperatuur",
+          "supply_sensor": "Aanvoertemperatuur",
+          "return_sensor": "Retourtemperatuur",
+          "target_sensor": "Doel-aanvoertemperatuur (optioneel)",
+          "heat_power_sensor": "Warmtevermogen",
+          "heat_energy_sensor": "Warmte-energie",
+          "elec_power_sensor": "Elektrisch vermogen",
+          "elec_energy_sensor": "Elektrische energie"
+        },
+        "data_description": {
+          "outdoor_sensor": "DeWarmte: Outdoor Temperature.",
+          "room_sensor": "Bijv. de Tado-temperatuursensor (met langetermijnstatistieken).",
+          "supply_sensor": "DeWarmte: Supply Temperature.",
+          "return_sensor": "DeWarmte: Actual Temperature.",
+          "target_sensor": "DeWarmte: Target Temperature. Alleen reserve als de stooklijn niet leesbaar is.",
+          "heat_power_sensor": "DeWarmte: Heat Output (niet Heat Input). Nodig voor de live dashboardwaarden.",
+          "heat_energy_sensor": "DeWarmte: Heat Output Energy (kWh, oplopend).",
+          "elec_power_sensor": "DeWarmte: Electricity Consumption. Nodig voor pendeldetectie, live COP en 'Warmtepomp draait'.",
+          "elec_energy_sensor": "DeWarmte: Electricity Consumption Energy."
+        }
+      },
+      "curve": {
+        "title": "Ingestelde stooklijn (DeWarmte)",
+        "description": "Automatisch gevonden bij de DeWarmte-integratie: {found}. Controleer of pas aan; later altijd te wijzigen via Configureren.",
+        "data": {
+          "curve_s1_outside": "Stooklijn S1: buitentemperatuur",
+          "curve_s1_supply": "Stooklijn S1: aanvoertemperatuur",
+          "curve_s2_outside": "Stooklijn S2: buitentemperatuur",
+          "curve_s2_supply": "Stooklijn S2: aanvoertemperatuur",
+          "curve_fixed": "Vaste aanvoertemperatuur (optioneel)",
+          "curve_mode": "Stooklijnmodus (optioneel)"
+        },
+        "data_description": {
+          "curve_s1_outside": "Koude punt, bijv. number.…_heat_curve_s1_outside_temperature. Leeg = automatisch zoeken.",
+          "curve_s1_supply": "Bijv. number.…_heat_curve_s1_target_temperature.",
+          "curve_s2_outside": "Warme punt, bijv. number.…_heat_curve_s2_outside_temperature.",
+          "curve_s2_supply": "Bijv. number.…_heat_curve_s2_target_temperature.",
+          "curve_fixed": "Alleen gebruikt als de modus-entiteit op een vaste/constante stand staat.",
+          "curve_mode": "Select-entiteit die aangeeft of stooklijn of vaste aanvoer actief is."
+        }
+      }
+    },
+    "error": {
+      "need_heat": "Kies een warmtevermogen- of warmte-energiesensor.",
+      "curve_partial": "Vul alle vier de stooklijn-entiteiten (S1/S2 buiten en aanvoer) in, of laat ze alle vier leeg voor automatisch zoeken.",
+      "curve_same_point": "S1 en S2 buitentemperatuur moeten verschillende entiteiten zijn.",
+      "design_ge_foot": "Ontwerptemperatuur moet lager zijn dan de voetpunttemperatuur.",
+      "min_ge_max_supply": "Minimale aanvoer moet lager zijn dan maximale aanvoer."
+    },
+    "abort": {
+      "already_configured": "Al ingesteld."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DeWarmte Stooklijnanalyse – instellingen",
+        "sections": {
+          "sensors": {
+            "name": "Bronsensoren",
+            "data": {
+              "outdoor_sensor": "Buitentemperatuur",
+              "room_sensor": "Kamertemperatuur",
+              "supply_sensor": "Aanvoertemperatuur",
+              "return_sensor": "Retourtemperatuur",
+              "target_sensor": "Doel-aanvoertemperatuur (optioneel)",
+              "heat_power_sensor": "Warmtevermogen",
+              "heat_energy_sensor": "Warmte-energie",
+              "elec_power_sensor": "Elektrisch vermogen",
+              "elec_energy_sensor": "Elektrische energie"
+            },
+            "data_description": {
+              "outdoor_sensor": "DeWarmte: Outdoor Temperature.",
+              "room_sensor": "Bijv. de Tado-temperatuursensor (met langetermijnstatistieken).",
+              "supply_sensor": "DeWarmte: Supply Temperature.",
+              "return_sensor": "DeWarmte: Actual Temperature.",
+              "target_sensor": "DeWarmte: Target Temperature. Alleen reserve als de stooklijn niet leesbaar is.",
+              "heat_power_sensor": "DeWarmte: Heat Output (niet Heat Input). Nodig voor de live dashboardwaarden.",
+              "heat_energy_sensor": "DeWarmte: Heat Output Energy (kWh, oplopend).",
+              "elec_power_sensor": "DeWarmte: Electricity Consumption. Nodig voor pendeldetectie, live COP en 'Warmtepomp draait'.",
+              "elec_energy_sensor": "DeWarmte: Electricity Consumption Energy."
+            }
+          },
+          "curve": {
+            "name": "Ingestelde stooklijn (DeWarmte)",
+            "description": "Voorgevuld met wat automatisch gevonden is. Wijzig als de DeWarmte-integratie andere entiteiten krijgt.",
+            "data": {
+              "curve_s1_outside": "Stooklijn S1: buitentemperatuur",
+              "curve_s1_supply": "Stooklijn S1: aanvoertemperatuur",
+              "curve_s2_outside": "Stooklijn S2: buitentemperatuur",
+              "curve_s2_supply": "Stooklijn S2: aanvoertemperatuur",
+              "curve_fixed": "Vaste aanvoertemperatuur (optioneel)",
+              "curve_mode": "Stooklijnmodus (optioneel)",
+              "curve_redetect": "Opnieuw automatisch zoeken"
+            },
+            "data_description": {
+              "curve_s1_outside": "Koude punt, bijv. number.…_heat_curve_s1_outside_temperature. Leeg = automatisch zoeken.",
+              "curve_s1_supply": "Bijv. number.…_heat_curve_s1_target_temperature.",
+              "curve_s2_outside": "Warme punt, bijv. number.…_heat_curve_s2_outside_temperature.",
+              "curve_s2_supply": "Bijv. number.…_heat_curve_s2_target_temperature.",
+              "curve_fixed": "Alleen gebruikt als de modus-entiteit op een vaste/constante stand staat.",
+              "curve_mode": "Select-entiteit die aangeeft of stooklijn of vaste aanvoer actief is.",
+              "curve_redetect": "Aanvinken en opslaan: koppeling hierboven wissen en bij elke berekening automatisch bij de DeWarmte-integratie zoeken."
+            }
+          },
+          "analysis": {
+            "name": "Analyse",
+            "data": {
+              "advice_mode": "Adviesmodus",
+              "min_modulation_w": "Minimale modulatie warmtepomp",
+              "emitter_type": "Afgiftesysteem",
+              "target_room_temp": "Gewenste kamertemperatuur",
+              "margin": "Veiligheidsmarge op aanvoer",
+              "design_temp": "Ontwerptemperatuur buiten",
+              "foot_temp": "Voetpunttemperatuur buiten",
+              "min_supply": "Minimale aanvoer advies",
+              "max_supply": "Maximale aanvoer advies",
+              "days": "Analyseperiode",
+              "chart_days": "Grafiekperiode"
+            },
+            "data_description": {
+              "advice_mode": "Efficiënt: advieslijn volgt de benodigde aanvoer (laagste temperatuur, bij zacht weer kortere cycli). Weinig starts: lijn blijft over het hele bereik boven de anti-pendel-ondergrens.",
+              "min_modulation_w": "Laagste continu leverbare warmte. DeWarmte Pomp MP: 2350 W. 0 = automatisch uit je eigen data (zie sensor 'Minimale modulatie gemeten').",
+              "emitter_type": "Bepaalt de radiatorexponent n (te overschrijven onder Geavanceerd).",
+              "target_room_temp": "0 = mediaan van de gemeten kamertemperatuur.",
+              "margin": "Wordt bij elke berekende benodigde aanvoer opgeteld.",
+              "design_temp": "Koude punt van advies- en huidige lijn (standaard -10 °C).",
+              "foot_temp": "Warme punt van advies- en huidige lijn (standaard +15 °C).",
+              "min_supply": "Advies komt nooit lager dan deze waarde.",
+              "max_supply": "Advies komt nooit hoger dan deze waarde.",
+              "days": "Aantal dagen historie voor de berekening van het advies.",
+              "chart_days": "Periode van de punten in de stooklijngrafiek. 0 = huidig stookseizoen vanaf 1 september."
+            }
+          },
+          "advanced": {
+            "name": "Geavanceerd",
+            "data": {
+              "modulation_percentile": "Percentiel automatische minimale modulatie",
+              "emitter_exponent": "Radiatorexponent n (handmatig)",
+              "pendel_dt": "Pendeldrempel ΔT aanvoer-retour",
+              "min_running_heat_w": "Min. warmtevermogen 'pomp draait'",
+              "min_running_elec_w": "Min. elektrisch vermogen 'pomp draait'",
+              "exclude_supply_above": "Negeer uren met aanvoer boven",
+              "min_days": "Minimaal aantal bruikbare dagen",
+              "min_day_hours": "Minimaal aantal uren per dag",
+              "max_day_temp": "Max. daggemiddelde buiten",
+              "min_emitter_hours": "Minimaal aantal afgifte-uren",
+              "update_hours": "Herberekenen elke"
+            },
+            "data_description": {
+              "modulation_percentile": "Alleen bij minimale modulatie = 0. Lager = conservatiever (standaard 10).",
+              "emitter_exponent": "0 = volgens afgiftesysteem (vloer 1,1 / LT 1,25 / radiator 1,3 / convector 1,4).",
+              "pendel_dt": "Uur met pomp aan en ΔT kleiner dan dit telt als pendeluur.",
+              "min_running_heat_w": "Uurminimum warmte boven deze waarde = pomp draaide het hele uur.",
+              "min_running_elec_w": "Uurminimum stroom boven deze waarde = pomp draaide het hele uur.",
+              "exclude_supply_above": "Om tapwateruren uit te sluiten. 0 = uit.",
+              "min_days": "Nodig voor de warmteverliesberekening.",
+              "min_day_hours": "Een dag telt mee met minstens zoveel uren data.",
+              "max_day_temp": "Warmere dagen tellen niet mee voor het warmteverlies.",
+              "min_emitter_hours": "Uren met continu draaiende pomp nodig voor de afgiftefit.",
+              "update_hours": "Daarnaast direct herberekenen bij een stooklijnwijziging en via de knop."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "need_heat": "Kies een warmtevermogen- of warmte-energiesensor.",
+      "curve_partial": "Vul alle vier de stooklijn-entiteiten (S1/S2 buiten en aanvoer) in, of laat ze alle vier leeg voor automatisch zoeken.",
+      "curve_same_point": "S1 en S2 buitentemperatuur moeten verschillende entiteiten zijn.",
+      "design_ge_foot": "Ontwerptemperatuur moet lager zijn dan de voetpunttemperatuur.",
+      "min_ge_max_supply": "Minimale aanvoer moet lager zijn dan maximale aanvoer."
+    }
+  },
+  "selector": {
+    "emitter": {
+      "options": {
+        "vloer": "Vloerverwarming (n=1,1)",
+        "lt_radiator": "LT-radiatoren (n=1,25)",
+        "radiator": "Radiatoren (n=1,3)",
+        "convector": "Convectoren (n=1,4)"
+      }
+    },
+    "advice_mode": {
+      "options": {
+        "efficient": "Efficiënt (volgt benodigde aanvoer)",
+        "weinig_starts": "Weinig starts (ondergrens over hele bereik)"
+      }
+    }
+  }
+}

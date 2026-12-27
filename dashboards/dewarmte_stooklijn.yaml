@@ -1,0 +1,272 @@
+# DeWarmte Stooklijnanalyse – read-only dashboard
+# Gegenereerd door render_dashboard.py. Bevat uitsluitend entiteiten van deze integratie;
+# geen thermostaat-, number-, select- of schakelaar-entiteiten. Enige actie: Herbereken.
+title: Stooklijnanalyse
+views:
+  - title: Nu
+    path: nu
+    icon: mdi:heat-pump
+    cards:
+      - type: entities
+        title: Temperaturen
+        show_header_toggle: false
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_buitentemperatuur
+            name: Buiten
+          - entity: sensor.dewarmte_stooklijnanalyse_binnentemperatuur
+            name: Binnen
+          - entity: sensor.dewarmte_stooklijnanalyse_aanvoertemperatuur
+            name: Aanvoer (water)
+          - entity: sensor.dewarmte_stooklijnanalyse_retourtemperatuur
+            name: Retour (water)
+          - entity: sensor.dewarmte_stooklijnanalyse_delta_t_aanvoer_retour
+            name: ΔT aanvoer-retour
+      - type: entities
+        title: Vermogen
+        show_header_toggle: false
+        entities:
+          - entity: binary_sensor.dewarmte_stooklijnanalyse_warmtepomp_draait
+            name: Warmtepomp draait
+          - entity: sensor.dewarmte_stooklijnanalyse_geleverd_warmtevermogen
+            name: Geleverde warmte
+          - entity: sensor.dewarmte_stooklijnanalyse_opgenomen_elektrisch_vermogen
+            name: Opgenomen stroom
+          - entity: sensor.dewarmte_stooklijnanalyse_cop_actueel
+            name: COP actueel
+          - entity: sensor.dewarmte_stooklijnanalyse_geschatte_warmtevraag_nu
+            name: Geschatte warmtevraag huis
+      - type: horizontal-stack
+        cards:
+          - type: gauge
+            entity: sensor.dewarmte_stooklijnanalyse_cop_actueel
+            name: COP
+            min: 0
+            max: 7
+            needle: true
+            severity:
+              green: 3.5
+              yellow: 2.5
+              red: 0
+          - type: gauge
+            entity: sensor.dewarmte_stooklijnanalyse_geleverd_warmtevermogen
+            name: Warmte
+            unit: W
+            min: 0
+            max: 12000
+            needle: true
+          - type: gauge
+            entity: sensor.dewarmte_stooklijnanalyse_opgenomen_elektrisch_vermogen
+            name: Stroom
+            unit: W
+            min: 0
+            max: 4000
+            needle: true
+      - type: entities
+        title: Stooklijn op dit moment
+        show_header_toggle: false
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_stooklijn_aanvoer_nu
+            name: Ingestelde stooklijn bij huidige buitentemp
+          - entity: sensor.dewarmte_stooklijnanalyse_advies_aanvoer_nu
+            name: Advieslijn bij huidige buitentemp
+          - entity: sensor.dewarmte_stooklijnanalyse_aanvoer_t_o_v_stooklijn
+            name: Aanvoer t.o.v. stooklijn
+          - entity: sensor.dewarmte_stooklijnanalyse_binnen_t_o_v_gewenst
+            name: Binnen t.o.v. gewenst
+      - type: history-graph
+        title: Temperaturen – 24 uur
+        hours_to_show: 24
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_buitentemperatuur
+            name: Buiten
+          - entity: sensor.dewarmte_stooklijnanalyse_binnentemperatuur
+            name: Binnen
+          - entity: sensor.dewarmte_stooklijnanalyse_aanvoertemperatuur
+            name: Aanvoer
+          - entity: sensor.dewarmte_stooklijnanalyse_retourtemperatuur
+            name: Retour
+          - entity: sensor.dewarmte_stooklijnanalyse_stooklijn_aanvoer_nu
+            name: Stooklijn
+      - type: history-graph
+        title: Vermogen – 24 uur
+        hours_to_show: 24
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_geleverd_warmtevermogen
+            name: Warmte
+          - entity: sensor.dewarmte_stooklijnanalyse_opgenomen_elektrisch_vermogen
+            name: Stroom
+          - entity: sensor.dewarmte_stooklijnanalyse_geschatte_warmtevraag_nu
+            name: Warmtevraag huis
+      - type: history-graph
+        title: COP en draaien – 24 uur
+        hours_to_show: 24
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_cop_actueel
+            name: COP
+          - entity: binary_sensor.dewarmte_stooklijnanalyse_warmtepomp_draait
+            name: Draait
+
+  - title: Stooklijn
+    path: stooklijn
+    icon: mdi:chart-bell-curve
+    cards:
+      - type: picture-entity
+        entity: image.dewarmte_stooklijnanalyse_stooklijngrafiek
+        name: Stooklijn – huidig, benodigd en advies
+        show_state: false
+        show_name: true
+      - type: entities
+        title: Stooklijnadvies
+        show_header_toggle: false
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_advies_aanvoer_bij_ontwerptemp
+            name: Advies bij ontwerptemp
+          - entity: sensor.dewarmte_stooklijnanalyse_advies_aanvoer_bij_voetpunt
+            name: Advies bij voetpunt
+          - entity: sensor.dewarmte_stooklijnanalyse_huidige_aanvoer_bij_ontwerptemp
+            name: Ingesteld bij ontwerptemp
+          - entity: sensor.dewarmte_stooklijnanalyse_huidige_aanvoer_bij_voetpunt
+            name: Ingesteld bij voetpunt
+          - entity: sensor.dewarmte_stooklijnanalyse_verschil_advies_huidig_ontwerptemp
+            name: Verschil ontwerptemp
+          - entity: sensor.dewarmte_stooklijnanalyse_verschil_advies_huidig_voetpunt
+            name: Verschil voetpunt
+          - type: divider
+          - entity: button.dewarmte_stooklijnanalyse_herbereken
+            name: Herbereken
+      - type: markdown
+        title: Stooklijn in DeWarmte (alleen lezen)
+        content: |
+          {% set c = state_attr('sensor.dewarmte_stooklijnanalyse_analysestatus', 'dewarmte_curve') or {} %}
+          {% if c.s1 and c.s2 %}
+          | Punt | Buiten | Aanvoer |
+          |:--|--:|--:|
+          | S1 | {{ c.s1[0] }} °C | {{ c.s1[1] }} °C |
+          | S2 | {{ c.s2[0] }} °C | {{ c.s2[1] }} °C |
+          {% if c.modus %}Modus: {{ c.modus }}{% endif %}
+          {% else %}
+          Stooklijn van DeWarmte niet gevonden. Controleer de koppeling onder *Configureren*.
+          {% endif %}
+
+          Wijzigen doe je in de DeWarmte-app; dit dashboard leest alleen.
+      - type: markdown
+        title: Berekende stooklijn
+        content: |
+          {% set s = 'sensor.dewarmte_stooklijnanalyse_analysestatus' %}
+          {% set a = 'sensor.dewarmte_stooklijnanalyse_advies_aanvoer_bij_ontwerptemp' %}
+          Adviesmodus: **{{ state_attr(s,'advice_mode') or '-' }}** · Huidige lijn uit: {{ state_attr(s,'current_curve_source') or '-' }}
+
+          | Buiten | Benodigde aanvoer | Bepaald door |
+          |--:|--:|:--|
+          {% for p in state_attr(a,'curve') or [] -%}
+          | {{ p.buiten }} °C | {{ p.aanvoer if p.aanvoer is not none else '-' }} °C | {{ p.bron }} |
+          {% endfor %}
+      - type: history-graph
+        title: Advies vs. ingesteld – 30 dagen
+        hours_to_show: 720
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_advies_aanvoer_bij_ontwerptemp
+            name: Advies koud punt
+          - entity: sensor.dewarmte_stooklijnanalyse_huidige_aanvoer_bij_ontwerptemp
+            name: Ingesteld koud punt
+          - entity: sensor.dewarmte_stooklijnanalyse_advies_aanvoer_bij_voetpunt
+            name: Advies warm punt
+          - entity: sensor.dewarmte_stooklijnanalyse_huidige_aanvoer_bij_voetpunt
+            name: Ingesteld warm punt
+
+  - title: Analyse
+    path: analyse
+    icon: mdi:home-thermometer-outline
+    cards:
+      - type: entities
+        title: Woning
+        show_header_toggle: false
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_warmteverlies
+            name: Warmteverlies
+          - entity: sensor.dewarmte_stooklijnanalyse_stookgrens
+            name: Stookgrens
+          - entity: sensor.dewarmte_stooklijnanalyse_warmtevraag_bij_ontwerptemp
+            name: Warmtevraag bij ontwerptemp
+          - entity: sensor.dewarmte_stooklijnanalyse_afgiftevermogen_bij_dt30
+            name: Afgiftevermogen radiatoren (ΔT30)
+          - entity: sensor.dewarmte_stooklijnanalyse_gemeten_cop
+            name: Gemeten COP (analyseperiode)
+          - entity: sensor.dewarmte_stooklijnanalyse_fitkwaliteit_warmteverlies_r2
+            name: Fitkwaliteit (R²)
+      - type: entities
+        title: Pendelen
+        show_header_toggle: false
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_pendelaandeel
+            name: Pendelaandeel
+          - entity: sensor.dewarmte_stooklijnanalyse_minimale_modulatie
+            name: Minimale modulatie (gebruikt)
+          - entity: sensor.dewarmte_stooklijnanalyse_minimale_modulatie_gemeten
+            name: Minimale modulatie (gemeten)
+          - entity: sensor.dewarmte_stooklijnanalyse_ondergrens_aanvoer_anti_pendel
+            name: Ondergrens aanvoer
+          - entity: sensor.dewarmte_stooklijnanalyse_pendelen_onvermijdelijk_boven
+            name: Pendelen onvermijdelijk boven
+      - type: markdown
+        title: Pendelen per buitentemperatuur
+        content: |
+          {% set s = 'sensor.dewarmte_stooklijnanalyse_analysestatus' %}
+          {{ state_attr(s,'pendel_hours') or 0 }} van {{ state_attr(s,'on_hours') or 0 }} uren aan waren pendeluren.
+
+          | Buiten | Uren aan | Pendel | Aanvoer stabiel | Aanvoer pendel |
+          |:--|--:|--:|--:|--:|
+          {% for b in state_attr(s,'pendel_per_band') or [] -%}
+          | {{ b.buiten }} °C | {{ b.uren_aan }} | {{ b.pendel_pct }} % | {{ b.aanvoer_stabiel if b.aanvoer_stabiel is not none else '-' }} | {{ b.aanvoer_pendel if b.aanvoer_pendel is not none else '-' }} |
+          {% endfor %}
+      - type: history-graph
+        title: Temperaturen – 7 dagen
+        hours_to_show: 168
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_buitentemperatuur
+            name: Buiten
+          - entity: sensor.dewarmte_stooklijnanalyse_binnentemperatuur
+            name: Binnen
+          - entity: sensor.dewarmte_stooklijnanalyse_aanvoertemperatuur
+            name: Aanvoer
+          - entity: sensor.dewarmte_stooklijnanalyse_stooklijn_aanvoer_nu
+            name: Stooklijn
+      - type: history-graph
+        title: Vermogen – 7 dagen
+        hours_to_show: 168
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_geleverd_warmtevermogen
+            name: Warmte
+          - entity: sensor.dewarmte_stooklijnanalyse_opgenomen_elektrisch_vermogen
+            name: Stroom
+
+  - title: Status
+    path: status
+    icon: mdi:information-outline
+    cards:
+      - type: markdown
+        title: Analysestatus
+        content: |
+          {% set s = 'sensor.dewarmte_stooklijnanalyse_analysestatus' %}
+          {% set c = state_attr(s,'dewarmte_curve') or {} %}
+          **Status:** {{ states(s) }}
+          Dagen gebruikt: {{ state_attr(s,'days_used') }}/{{ state_attr(s,'days_total') }} · afgifte-uren: {{ state_attr(s,'emitter_hours') }}
+          Analyse vanaf {{ state_attr(s,'analysis_from') }} · grafiek vanaf {{ state_attr(s,'chart_from') }} ({{ state_attr(s,'chart_days') }} dagen)
+          Minimale modulatie: {{ state_attr(s,'min_modulation_source') }}
+          Laatste berekening: {{ state_attr(s,'last_run') }}
+
+          {% for m in state_attr(s,'messages') or [] -%}
+          - {{ m }}
+          {% endfor %}
+
+          **Stooklijnkoppeling**
+          {% for k, v in (c.mapping or {}).items() -%}
+          - {{ k }}: `{{ v }}` ({{ (c.mapping_bron or {}).get(k, '') }})
+          {% endfor %}
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_analysestatus
+            name: Analysestatus
+          - entity: button.dewarmte_stooklijnanalyse_herbereken
+            name: Herbereken

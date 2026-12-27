@@ -1,0 +1,199 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DeWarmte Stooklijnanalyse – sensors",
+        "description": "Select the source sensors. All sensors must have long-term statistics.",
+        "data": {
+          "outdoor_sensor": "Outdoor temperature",
+          "room_sensor": "Room temperature",
+          "supply_sensor": "Supply temperature",
+          "return_sensor": "Return temperature",
+          "target_sensor": "Target supply temperature (optional)",
+          "heat_power_sensor": "Heat output power",
+          "heat_energy_sensor": "Heat output energy",
+          "elec_power_sensor": "Electric power",
+          "elec_energy_sensor": "Electric energy"
+        },
+        "data_description": {
+          "outdoor_sensor": "DeWarmte: Outdoor Temperature.",
+          "room_sensor": "E.g. the Tado temperature sensor (with long-term statistics).",
+          "supply_sensor": "DeWarmte: Supply Temperature.",
+          "return_sensor": "DeWarmte: Actual Temperature.",
+          "target_sensor": "DeWarmte: Target Temperature. Fallback only when the heating curve cannot be read.",
+          "heat_power_sensor": "DeWarmte: Heat Output (not Heat Input). Needed for live dashboard values.",
+          "heat_energy_sensor": "DeWarmte: Heat Output Energy (kWh, increasing).",
+          "elec_power_sensor": "DeWarmte: Electricity Consumption. Needed for cycling detection, live COP and 'Heat pump running'.",
+          "elec_energy_sensor": "DeWarmte: Electricity Consumption Energy."
+        }
+      },
+      "curve": {
+        "title": "Configured heating curve (DeWarmte)",
+        "description": "Auto-detected in the DeWarmte integration: {found}. Check or adjust; can always be changed later via Configure.",
+        "data": {
+          "curve_s1_outside": "Heating curve S1: outdoor temperature",
+          "curve_s1_supply": "Heating curve S1: supply temperature",
+          "curve_s2_outside": "Heating curve S2: outdoor temperature",
+          "curve_s2_supply": "Heating curve S2: supply temperature",
+          "curve_fixed": "Fixed supply temperature (optional)",
+          "curve_mode": "Heating curve mode (optional)"
+        },
+        "data_description": {
+          "curve_s1_outside": "Cold point, e.g. number.…_heat_curve_s1_outside_temperature. Empty = auto-detect.",
+          "curve_s1_supply": "E.g. number.…_heat_curve_s1_target_temperature.",
+          "curve_s2_outside": "Warm point, e.g. number.…_heat_curve_s2_outside_temperature.",
+          "curve_s2_supply": "E.g. number.…_heat_curve_s2_target_temperature.",
+          "curve_fixed": "Only used when the mode entity is set to a fixed/constant mode.",
+          "curve_mode": "Select entity indicating curve or fixed supply mode."
+        }
+      }
+    },
+    "error": {
+      "need_heat": "Select a heat power or heat energy sensor.",
+      "curve_partial": "Fill in all four heating curve entities (S1/S2 outdoor and supply), or leave all four empty for auto-detection.",
+      "curve_same_point": "S1 and S2 outdoor temperature must be different entities.",
+      "design_ge_foot": "Design temperature must be lower than the foot point temperature.",
+      "min_ge_max_supply": "Minimum supply must be lower than maximum supply."
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DeWarmte Stooklijnanalyse – options",
+        "sections": {
+          "sensors": {
+            "name": "Source sensors",
+            "data": {
+              "outdoor_sensor": "Outdoor temperature",
+              "room_sensor": "Room temperature",
+              "supply_sensor": "Supply temperature",
+              "return_sensor": "Return temperature",
+              "target_sensor": "Target supply temperature (optional)",
+              "heat_power_sensor": "Heat output power",
+              "heat_energy_sensor": "Heat output energy",
+              "elec_power_sensor": "Electric power",
+              "elec_energy_sensor": "Electric energy"
+            },
+            "data_description": {
+              "outdoor_sensor": "DeWarmte: Outdoor Temperature.",
+              "room_sensor": "E.g. the Tado temperature sensor (with long-term statistics).",
+              "supply_sensor": "DeWarmte: Supply Temperature.",
+              "return_sensor": "DeWarmte: Actual Temperature.",
+              "target_sensor": "DeWarmte: Target Temperature. Fallback only when the heating curve cannot be read.",
+              "heat_power_sensor": "DeWarmte: Heat Output (not Heat Input). Needed for live dashboard values.",
+              "heat_energy_sensor": "DeWarmte: Heat Output Energy (kWh, increasing).",
+              "elec_power_sensor": "DeWarmte: Electricity Consumption. Needed for cycling detection, live COP and 'Heat pump running'.",
+              "elec_energy_sensor": "DeWarmte: Electricity Consumption Energy."
+            }
+          },
+          "curve": {
+            "name": "Configured heating curve (DeWarmte)",
+            "description": "Pre-filled with what was auto-detected. Change if the DeWarmte integration gets different entities.",
+            "data": {
+              "curve_s1_outside": "Heating curve S1: outdoor temperature",
+              "curve_s1_supply": "Heating curve S1: supply temperature",
+              "curve_s2_outside": "Heating curve S2: outdoor temperature",
+              "curve_s2_supply": "Heating curve S2: supply temperature",
+              "curve_fixed": "Fixed supply temperature (optional)",
+              "curve_mode": "Heating curve mode (optional)",
+              "curve_redetect": "Re-detect automatically"
+            },
+            "data_description": {
+              "curve_s1_outside": "Cold point, e.g. number.…_heat_curve_s1_outside_temperature. Empty = auto-detect.",
+              "curve_s1_supply": "E.g. number.…_heat_curve_s1_target_temperature.",
+              "curve_s2_outside": "Warm point, e.g. number.…_heat_curve_s2_outside_temperature.",
+              "curve_s2_supply": "E.g. number.…_heat_curve_s2_target_temperature.",
+              "curve_fixed": "Only used when the mode entity is set to a fixed/constant mode.",
+              "curve_mode": "Select entity indicating curve or fixed supply mode.",
+              "curve_redetect": "Tick and save: clear the mapping above and auto-detect from the DeWarmte integration on every run."
+            }
+          },
+          "analysis": {
+            "name": "Analysis",
+            "data": {
+              "advice_mode": "Advice mode",
+              "min_modulation_w": "Heat pump minimum modulation",
+              "emitter_type": "Heat emitters",
+              "target_room_temp": "Desired room temperature",
+              "margin": "Safety margin on supply",
+              "design_temp": "Design outdoor temperature",
+              "foot_temp": "Foot point outdoor temperature",
+              "min_supply": "Minimum advised supply",
+              "max_supply": "Maximum advised supply",
+              "days": "Analysis period",
+              "chart_days": "Chart period"
+            },
+            "data_description": {
+              "advice_mode": "Efficient: advice line follows the required supply temperature (lowest temperature, shorter cycles in mild weather). Fewer starts: line stays above the anti-cycling floor over the whole range.",
+              "min_modulation_w": "Lowest continuously deliverable heat. DeWarmte Pomp MP: 2350 W. 0 = automatic from your own data (see sensor 'Minimale modulatie gemeten').",
+              "emitter_type": "Determines radiator exponent n (can be overridden under Advanced).",
+              "target_room_temp": "0 = median of the measured room temperature.",
+              "margin": "Added to every calculated required supply temperature.",
+              "design_temp": "Cold point of advice and current line (default -10 °C).",
+              "foot_temp": "Warm point of advice and current line (default +15 °C).",
+              "min_supply": "Advice never goes below this value.",
+              "max_supply": "Advice never goes above this value.",
+              "days": "Days of history used to calculate the advice.",
+              "chart_days": "Period of the points in the heating curve chart. 0 = current heating season from 1 September."
+            }
+          },
+          "advanced": {
+            "name": "Advanced",
+            "data": {
+              "modulation_percentile": "Percentile for automatic minimum modulation",
+              "emitter_exponent": "Radiator exponent n (manual)",
+              "pendel_dt": "Cycling threshold ΔT supply-return",
+              "min_running_heat_w": "Min. heat power 'pump running'",
+              "min_running_elec_w": "Min. electric power 'pump running'",
+              "exclude_supply_above": "Ignore hours with supply above",
+              "min_days": "Minimum usable days",
+              "min_day_hours": "Minimum hours per day",
+              "max_day_temp": "Max. daily mean outdoor temperature",
+              "min_emitter_hours": "Minimum emitter hours",
+              "update_hours": "Recalculate every"
+            },
+            "data_description": {
+              "modulation_percentile": "Only when minimum modulation = 0. Lower = more conservative (default 10).",
+              "emitter_exponent": "0 = by heat emitter type (floor 1.1 / LT 1.25 / radiator 1.3 / convector 1.4).",
+              "pendel_dt": "An hour with the pump on and ΔT below this counts as a cycling hour.",
+              "min_running_heat_w": "Hourly minimum heat above this value = pump ran the whole hour.",
+              "min_running_elec_w": "Hourly minimum electric power above this value = pump ran the whole hour.",
+              "exclude_supply_above": "To exclude hot water hours. 0 = off.",
+              "min_days": "Required for the heat loss calculation.",
+              "min_day_hours": "A day counts with at least this many hours of data.",
+              "max_day_temp": "Warmer days are excluded from the heat loss fit.",
+              "min_emitter_hours": "Hours with continuously running pump required for the emitter fit.",
+              "update_hours": "Also recalculates immediately on heating curve changes and via the button."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "need_heat": "Select a heat power or heat energy sensor.",
+      "curve_partial": "Fill in all four heating curve entities (S1/S2 outdoor and supply), or leave all four empty for auto-detection.",
+      "curve_same_point": "S1 and S2 outdoor temperature must be different entities.",
+      "design_ge_foot": "Design temperature must be lower than the foot point temperature.",
+      "min_ge_max_supply": "Minimum supply must be lower than maximum supply."
+    }
+  },
+  "selector": {
+    "emitter": {
+      "options": {
+        "vloer": "Floor heating (n=1.1)",
+        "lt_radiator": "LT radiators (n=1.25)",
+        "radiator": "Radiators (n=1.3)",
+        "convector": "Convectors (n=1.4)"
+      }
+    },
+    "advice_mode": {
+      "options": {
+        "efficient": "Efficient (follows required supply)",
+        "weinig_starts": "Fewer starts (floor over whole range)"
+      }
+    }
+  }
+}

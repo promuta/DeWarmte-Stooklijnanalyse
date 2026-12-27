@@ -1,0 +1,14 @@
+{
+  "domain": "dewarmte_stooklijn",
+  "name": "DeWarmte Stooklijnanalyse",
+  "after_dependencies": ["dewarmte"],
+  "codeowners": ["@promuta"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/promuta/DeWarmte-Stooklijnanalyse",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/promuta/DeWarmte-Stooklijnanalyse/issues",
+  "requirements": [],
+  "version": "0.5.0"
+}

@@ -1,0 +1,48 @@
+"""Actuele (live) afgeleide waarden voor het dashboard. Pure Python, testbaar zonder HA.
+
+Invoer:
+  lv   - actuele bronwaarden: outdoor, room, supply, return (°C), heat_w, elec_w (W)
+  data - laatste analyseresultaat (coordinator.data)
+  opts - opties van de integratie
+"""
+from __future__ import annotations
+
+
+def _line(data: dict, kd: str, kf: str, design: float, foot: float, t: float | None):
+    vd, vf = data.get(kd), data.get(kf)
+    if None in (vd, vf, t) or foot == design:
+        return None
+    return vd + (vf - vd) * (t - design) / (foot - design)
+
+
+def compute(lv: dict, data: dict | None, opts: dict) -> dict:
+    data = data or {}
+    design, foot = float(opts.get("design_temp", -10)), float(opts.get("foot_temp", 15))
+    min_elec = float(opts.get("min_running_elec_w", 80))
+    out, room, sup, ret = lv.get("outdoor"), lv.get("room"), lv.get("supply"), lv.get("return")
+    heat, elec = lv.get("heat_w"), lv.get("elec_w")
+
+    r = {k: None for k in KEYS}
+    r["outdoor_now"], r["room_now"], r["supply_now"], r["return_now"] = out, room, sup, ret
+    r["heat_power_now"], r["elec_power_now"] = heat, elec
+    if sup is not None and ret is not None:
+        r["delta_t_now"] = round(sup - ret, 2)
+    if heat is not None and elec is not None and elec >= min_elec and heat >= 0:
+        r["cop_now"] = round(heat / elec, 2)
+    cur = _line(data, "current_supply_design", "current_supply_foot", design, foot, out)
+    adv = _line(data, "advice_supply_design", "advice_supply_foot", design, foot, out)
+    r["curve_target_now"] = None if cur is None else round(cur, 1)
+    r["advice_target_now"] = None if adv is None else round(adv, 1)
+    if sup is not None and cur is not None:
+        r["supply_vs_curve_now"] = round(sup - cur, 1)
+    if room is not None and data.get("room_temp_used") is not None:
+        r["room_vs_target_now"] = round(room - data["room_temp_used"], 1)
+    hl, tb = data.get("heat_loss_w_per_k"), data.get("balance_point")
+    if None not in (hl, tb, out):
+        r["heat_demand_now"] = round(max(0.0, hl * (tb - out)))
+    return r
+
+
+KEYS = ("outdoor_now", "room_now", "supply_now", "return_now", "delta_t_now",
+        "heat_power_now", "elec_power_now", "cop_now", "curve_target_now",
+        "advice_target_now", "supply_vs_curve_now", "room_vs_target_now", "heat_demand_now")
