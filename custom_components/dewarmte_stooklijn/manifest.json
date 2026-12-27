@@ -1,0 +1,13 @@
+{
+  "domain": "dewarmte_stooklijn",
+  "name": "DeWarmte Stooklijnanalyse",
+  "version": "0.4.2",
+  "after_dependencies": ["dewarmte"],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "requirements": []
+}
