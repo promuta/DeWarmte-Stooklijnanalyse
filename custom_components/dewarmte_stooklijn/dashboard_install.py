@@ -1,4 +1,4 @@
-"""Read-only dashboard 'Stooklijnanalyse', gegenereerd door de integratie (v0.5.2).
+"""Read-only dashboard 'Stooklijnanalyse', gegenereerd door de integratie (v0.5.3).
 
 Bij elke start registreert de integratie een dashboard in YAML-modus op /dewarmte-stooklijn.
 De inhoud wordt in het geheugen opgebouwd uit dashboard/template.yaml, met de echte entity_id's
@@ -24,6 +24,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.json import json_bytes, json_fragment
 
 from .const import DOMAIN
 
@@ -44,8 +45,9 @@ class GeneratedDashboard(LovelaceConfig):
     dewarmte_stooklijn_managed = True
 
     def __init__(self, hass: HomeAssistant, data: dict[str, Any]) -> None:
-        super().__init__(hass, URL_PATH, None)
+        super().__init__(hass, URL_PATH, {"mode": "yaml", "title": TITLE})
         self._data = data
+        self._json = json_fragment(json_bytes(data))
 
     @property
     def mode(self) -> str:
@@ -56,6 +58,10 @@ class GeneratedDashboard(LovelaceConfig):
 
     async def async_load(self, force: bool) -> dict[str, Any]:
         return self._data
+
+    async def async_json(self, force: bool):
+        """Vereist door Home Assistant: dashboardconfiguratie als JSON-fragment."""
+        return self._json
 
     async def async_save(self, config: dict[str, Any]) -> None:
         raise HomeAssistantError(READ_ONLY_MSG)
