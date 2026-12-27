@@ -1,3 +1,11 @@
+## 0.5.8
+- Dashboard, tab Stooklijn: S1/S2-adviesblok met buitentemperatuur, geadviseerde aanvoer,
+  huidige DeWarmte-lijn en wijziging per punt.
+- De ontwerptemperatuur (S1) is ook de laagste buitentemperatuur voor het advies; de aparte
+  optie *Laagste buitentemperatuur voor advies* uit 0.5.7 vervalt. Het voetpunt (S2) heeft
+  geen invloed op de lijn. Had je die optie anders dan de ontwerptemperatuur ingesteld,
+  controleer dan de ontwerptemperatuur.
+
 ## 0.5.7
 - Fix: advieslijn hing af van de gekozen ontwerp- en voetpunttemperatuur (vooral in modus
   *weinig starts*). De lijn wordt nu bepaald over een vast bereik: nieuwe optie *Laagste

@@ -44,7 +44,6 @@ CONF_TARGET_ROOM = "target_room_temp"
 CONF_MARGIN = "margin"
 CONF_DESIGN_TEMP = "design_temp"
 CONF_FOOT_TEMP = "foot_temp"
-CONF_COVER_TEMP = "cover_temp"
 CONF_MIN_SUPPLY = "min_supply"
 CONF_MAX_SUPPLY = "max_supply"
 CONF_MIN_MODULATION = "min_modulation_w"
@@ -76,7 +75,6 @@ DEFAULTS = {
     CONF_MARGIN: 1.0,
     CONF_DESIGN_TEMP: -10.0,
     CONF_FOOT_TEMP: 15.0,
-    CONF_COVER_TEMP: -10.0,
     CONF_MIN_SUPPLY: 20.0,
     CONF_MAX_SUPPLY: 55.0,
     CONF_MIN_MODULATION: 0.0,

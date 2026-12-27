@@ -6,7 +6,7 @@
 4. Benodigde aanvoer(t) = vraag + marge (modus 'weinig_starts': ook >= ondergrens).
 5. Advieslijn: rechte lijn die nergens onder de benodigde aanvoer komt en daarboven zo weinig
    mogelijk overschiet, gewogen naar hoe vaak elke buitentemperatuur voorkomt. Bepaald over
-   een vast bereik (cover_temp .. stookgrens); ontwerp- en voetpunt zijn alleen uitdrukpunten.
+   het bereik ontwerptemperatuur (S1) .. stookgrens; het voetpunt (S2) is alleen een uitdrukpunt.
 6. Huidige lijn: DeWarmte-stooklijn > regressie doeltemp-sensor > gemeten aanvoer.
 7. Pendelanalyse per 2 K buitentemperatuur.
 8. Grafiekdata over de grafiekperiode: alle dagpunten en alle continue uren.
@@ -44,7 +44,6 @@ class Config:
     min_running_elec: float = 80.0
     design_temp: float = -10.0
     foot_temp: float = 15.0
-    cover_temp: float = -10.0  # laagste buitentemperatuur waarvoor het advies moet dekken
     min_days: int = 7
     min_day_hours: int = 20
     max_day_temp: float = 16.0
@@ -129,6 +128,7 @@ def analyse(samples: list[HourSample], cfg: Config,
     res["room_temp_measured"] = _r(measured_room)
     t_room = cfg.target_room_temp if cfg.target_room_temp is not None else measured_room
     res["room_temp_used"] = _r(t_room)
+    res["design_temp"], res["foot_temp"] = cfg.design_temp, cfg.foot_temp
     res["room_temp_source"] = ("ingesteld" if cfg.target_room_temp is not None
                                else "gemeten mediaan")
 
@@ -325,9 +325,10 @@ def analyse(samples: list[HourSample], cfg: Config,
             return None
         return t_room + (p / K) ** (1 / n) + (c * p / 2 if c else 0) + cfg.margin
 
-    # Bereik waarover de lijn moet voldoen: vast, onafhankelijk van ontwerp- en voetpunt.
-    # Boven de stookgrens is geen warmte nodig (pomp uit), dus daar geldt geen eis.
-    t_lo, t_hi = float(cfg.cover_temp), min(t_bal, 25.0)
+    # Bereik waarover de lijn moet voldoen: van de ontwerptemperatuur (S1, koudste buiten-
+    # temperatuur waarvoor het advies moet volstaan) tot de stookgrens. Het voetpunt (S2) is
+    # alleen een uitdrukpunt. Boven de stookgrens is geen warmte nodig, dus daar geen eis.
+    t_lo, t_hi = float(cfg.design_temp), min(t_bal, 25.0)
     res["advice_range"] = [_r(t_lo), _r(t_hi)]
     curve, pts = [], []  # pts: onafgeronde waarden voor de berekening
     k = 0
@@ -349,8 +350,8 @@ def analyse(samples: list[HourSample], cfg: Config,
 
     if len(pts) < 3:
         res["status"] = "onvoldoende data"
-        msgs.append(f"Stookgrens ({t_bal:.1f} °C) ligt te dicht bij de laagste buitentemperatuur "
-                    f"voor advies ({t_lo:.0f} °C) om een lijn te bepalen.")
+        msgs.append(f"Stookgrens ({t_bal:.1f} °C) ligt te dicht bij de ontwerptemperatuur "
+                    f"({t_lo:.0f} °C) om een lijn te bepalen.")
         return res
     hist: dict[int, int] = {}
     for s in samples:
@@ -382,7 +383,7 @@ def analyse(samples: list[HourSample], cfg: Config,
     res["advice_slope"] = round((res["advice_supply_design"] - res["advice_supply_foot"]) / span, 3)
     if clamp(yd) != yd or clamp(yf) != yf:
         msgs.append(f"Advies begrensd op min./max. aanvoer bij ontwerp- of voetpunt "
-                    f"(lijn: {yd:.1f} / {yf:.1f} °C). Kies punten binnen {t_lo:.0f}..{t_hi:.0f} °C "
+                    f"(lijn: {yd:.1f} / {yf:.1f} °C). Kies een voetpunt tot ca. {t_hi:.0f} °C "
                     f"of pas min./max. aanvoer aan.")
     if cur:
         res["delta_design"] = round(res["advice_supply_design"] - cur[0], 1)

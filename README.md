@@ -131,8 +131,8 @@ de rest stel je daarna in via **Configureren**.
 | Afgiftesysteem | Radiatoren | Bepaalt exponent *n*: vloer 1,1 · LT-radiator 1,25 · radiator 1,3 · convector 1,4 |
 | Gewenste kamertemperatuur | 0 (= gemeten mediaan) | Doel voor de berekening |
 | Veiligheidsmarge | 1 K | Bij elke benodigde aanvoer opgeteld |
-| Ontwerp- / voetpunttemperatuur | −10 / +15 °C | De twee punten waarop advies en huidige lijn worden uitgedrukt; geen invloed op de lijn zelf |
-| Laagste buitentemperatuur voor advies | −10 °C | Koudste temperatuur waarvoor de advieslijn moet volstaan; de lijn wordt bepaald van hier tot de stookgrens |
+| Ontwerptemperatuur buiten (S1) | −10 °C | Koudste buitentemperatuur waarvoor het advies moet volstaan; tevens het S1-punt in de DeWarmte-app |
+| Voetpunttemperatuur buiten (S2) | +15 °C | Het S2-punt waarop de lijn wordt uitgedrukt; geen invloed op de lijn zelf |
 | Min. / max. aanvoer advies | 20 / 55 °C | Begrenzing van het advies |
 | Analyseperiode | 60 dagen | Data voor de berekening |
 | Grafiekperiode | 0 (= vanaf 1 september) | Data voor de grafiekpunten |
@@ -188,7 +188,7 @@ De stooklijngrafiek en de analyse gebruiken altijd al de volledige historie van 
 | Tab | Inhoud |
 |---|---|
 | **Nu** | Buiten/binnen/aanvoer/retour, gewenste kamertemperatuur (berekening), ΔT, geleverde warmte en opgenomen stroom (W), COP-meter, *Warmtepomp draait*, stooklijn en advies bij de huidige buitentemperatuur, grafieken 24 uur |
-| **Stooklijn** | Stooklijngrafiek, advies vs. ingesteld, S1/S2 uit DeWarmte (alleen tekst), berekende stooklijntabel, **Herbereken**, trend 30 dagen |
+| **Stooklijn** | **S1/S2-adviesblok** om over te nemen in de DeWarmte-app, stooklijngrafiek, advies vs. ingesteld, S1/S2 uit DeWarmte (alleen tekst), berekende stooklijntabel, **Herbereken**, trend 30 dagen |
 | **Analyse** | Warmteverlies, stookgrens, afgifte, gemeten COP, pendelen per buitentemperatuur, trends 7 dagen |
 | **Status** | Analysestatus, meldingen, gebruikte data, stooklijnkoppeling |
 
@@ -342,7 +342,7 @@ $$P = K \cdot \left(\frac{T_{aanvoer} + T_{retour}}{2} - T_{kamer}\right)^{n}$$
 - *Afgiftevermogen bij ΔT30* = $K \cdot 30^n$, ter vergelijking met radiatorspecificaties.
 
 ### 4. Benodigde aanvoertemperatuur
-Voor elke buitentemperatuur *t* van de laagste buitentemperatuur voor advies tot de stookgrens (stap 1 °C):
+Voor elke buitentemperatuur *t* van de ontwerptemperatuur tot de stookgrens (stap 1 °C):
 
 $$T_{aanvoer}(t) = T_{kamer} + \left(\frac{P(t)}{K}\right)^{1/n} + \frac{c \cdot P(t)}{2} + \text{marge}$$
 
@@ -362,8 +362,9 @@ $$T_{ondergrens} = T_{kamer} + \left(\frac{P_{min}}{K}\right)^{1/n} + \frac{c \c
 In modus **Weinig starts** is de benodigde aanvoer $\max(T_{aanvoer}(t),\ T_{ondergrens})$.
 
 ### 6. Advieslijn
-De stooklijn van DeWarmte is een rechte lijn. Gezocht wordt de rechte lijn $L(t)$ die, over het
-bereik van de **laagste buitentemperatuur voor advies** (standaard −10 °C) tot de **stookgrens**:
+De stooklijn van DeWarmte is een rechte lijn door twee punten, S1 (koud) en S2 (warm). Gezocht wordt
+de rechte lijn $L(t)$ die, over het bereik van de **ontwerptemperatuur** (S1, standaard −10 °C) tot
+de **stookgrens**:
 1. **nergens onder** de benodigde aanvoer komt: $L(t) \ge T_{aanvoer}(t)$ voor alle *t* (stap 1 °C);
 2. daarboven **zo weinig mogelijk overschiet**, gewogen naar hoe vaak elke buitentemperatuur voorkomt:
 
@@ -372,12 +373,16 @@ $$\min \sum_t w_t \cdot \big(L(t) - T_{aanvoer}(t)\big), \qquad w_t = 1 + 100 \c
 Dit is een klein lineair programma; het optimum is een lijn door twee punten van de benodigde
 aanvoer en wordt exact bepaald. Boven de stookgrens is geen warmte nodig, dus daar geldt geen eis.
 
-**Ontwerp- en voetpunt hebben geen invloed op de lijn.** Het zijn alleen de twee punten waarop de
-lijn wordt uitgedrukt, zodat je hem direct als S1/S2 in de DeWarmte-app kunt invullen. Kies je
-−5/+10 in plaats van −10/+15, dan krijg je dezelfde lijn, uitgedrukt in andere getallen. Wil je dat
-de lijn voor een koudere of mildere winter dekt, dan pas je *Laagste buitentemperatuur voor advies*
-aan. Valt een uitdrukpunt onder de minimale of boven de maximale aanvoer, dan wordt de waarde daar
-begrensd en verschijnt er een melding.
+**Ontwerptemperatuur (S1)** heeft twee rollen: het is de koudste buitentemperatuur waarvoor het
+advies moet volstaan, en het S1-punt dat je in de DeWarmte-app invult. Een koudere ontwerptemperatuur
+geeft dus een lijn die verder doorloopt en vaak iets steiler is. Dat is bewust: onder S1 is de lijn
+niet meer gegarandeerd voldoende.
+
+**Voetpunt (S2)** heeft geen invloed op de lijn. Het is alleen het tweede punt waarop de lijn wordt
+uitgedrukt. Kies je +10 in plaats van +15, dan krijg je dezelfde lijn in andere getallen. Houd de
+standaard −10/+15 aan, tenzij de DeWarmte-app andere punten vraagt. Valt het advies bij een punt
+onder de minimale of boven de maximale aanvoer, dan wordt de waarde daar begrensd en verschijnt er
+een melding.
 
 ### 7. Huidige stooklijn
 - Uit DeWarmte: lijn door $(S1_{buiten}, S1_{aanvoer})$ en $(S2_{buiten}, S2_{aanvoer})$,
@@ -469,7 +474,8 @@ python -m pytest -q tests
 |---|---|
 | `test_analysis.py` | Rekenkern herleidt bekend warmteverlies en afgifte; advies nooit onder de benodigde aanvoer |
 | `test_live.py` | Live-berekeningen |
-| `test_curve_invariance.py` | Advieslijn gelijk bij elke keuze van ontwerp-/voetpunt; nooit onder de benodigde aanvoer; begrenzing gemeld |
+| `test_curve_invariance.py` | Voetpunt zonder invloed op de lijn; ontwerptemperatuur bepaalt het bereik; nooit onder de benodigde aanvoer; begrenzing gemeld |
+| `test_dashboard_s1s2.py` | S1/S2-adviesblok: eerste kaart op tab Stooklijn, juiste tabel, terugval zonder advies |
 | `test_config_flow.py` | Instellingenscherm, stooklijn-detectie, regressie HTTP 400 |
 | `test_dashboard.py` | Dashboard read-only, entiteitenlijst gelijk aan de code |
 

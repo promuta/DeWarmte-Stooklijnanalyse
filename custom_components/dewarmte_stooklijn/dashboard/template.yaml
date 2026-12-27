@@ -114,6 +114,29 @@ views:
     path: stooklijn
     icon: mdi:chart-bell-curve
     cards:
+      - type: markdown
+        title: Instellen in de DeWarmte-app
+        content: |
+          {% set s = '@@status@@' %}
+          {% set td = state_attr(s, 'design_temp') %}
+          {% set tf = state_attr(s, 'foot_temp') %}
+          {% set ad = states('@@advice_design@@') %}
+          {% set af = states('@@advice_foot@@') %}
+          {% set cd = states('@@current_design@@') %}
+          {% set cf = states('@@current_foot@@') %}
+          {% if is_number(ad) and is_number(af) and is_number(td) and is_number(tf) %}
+          {% set rows = [['S1', td | float, ad | float, cd], ['S2', tf | float, af | float, cf]] %}
+          | Stooklijn | Buiten | Advies aanvoer | Nu (DeWarmte) | Wijziging |
+          |:--|--:|--:|--:|--:|
+          {% for n, t, a, c in rows -%}
+          | **{{ n }}** | {{ t | round(0) | int }} °C | **{{ ('%.1f' | format(a)) | replace('.', ',') }} °C** | {{ (('%.1f' | format(c | float)) | replace('.', ',') ~ ' °C') if is_number(c) else '–' }} | {{ (('%+.1f' | format(a - c | float)) | replace('.', ',') ~ ' °C') if is_number(c) else '–' }} |
+          {% endfor %}
+
+          Vul in de DeWarmte-app bij **S1** en **S2** de buiten- en aanvoertemperatuur uit deze tabel in.
+          *Nu (DeWarmte)* is je huidige stooklijn op dezelfde buitentemperaturen.
+          {% else %}
+          Nog geen advies beschikbaar (status: {{ states(s) }}). Zie het tabblad *Status*.
+          {% endif %}
       - type: picture-entity
         entity: @@chart@@
         name: Stooklijn – huidig, benodigd en advies

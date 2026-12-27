@@ -119,13 +119,12 @@
               "emitter_type": "Heat emitters",
               "target_room_temp": "Desired room temperature",
               "margin": "Safety margin on supply",
-              "design_temp": "Design outdoor temperature",
-              "foot_temp": "Foot point outdoor temperature",
+              "design_temp": "Design outdoor temperature (S1)",
+              "foot_temp": "Foot point outdoor temperature (S2)",
               "min_supply": "Minimum advised supply",
               "max_supply": "Maximum advised supply",
               "days": "Analysis period",
-              "chart_days": "Chart period",
-              "cover_temp": "Lowest outdoor temperature for advice"
+              "chart_days": "Chart period"
             },
             "data_description": {
               "advice_mode": "Efficient: advice line follows the required supply temperature (lowest temperature, shorter cycles in mild weather). Fewer starts: line stays above the anti-cycling floor over the whole range.",
@@ -133,13 +132,12 @@
               "emitter_type": "Determines radiator exponent n (can be overridden under Advanced).",
               "target_room_temp": "0 = median of the measured room temperature.",
               "margin": "Added to every calculated required supply temperature.",
-              "design_temp": "Cold point at which advice and current line are expressed (default -10 °C). Does not affect the line itself.",
-              "foot_temp": "Warm point at which advice and current line are expressed (default +15 °C). Does not affect the line itself.",
+              "design_temp": "Coldest outdoor temperature the advice must cover; also the S1 point in the DeWarmte app. Default -10 °C.",
+              "foot_temp": "The S2 point at which the line is expressed; does not affect the line itself. Default +15 °C.",
               "min_supply": "Advice never goes below this value.",
               "max_supply": "Advice never goes above this value.",
               "days": "Days of history used to calculate the advice.",
-              "chart_days": "Period of the points in the heating curve chart. 0 = current heating season from 1 September.",
-              "cover_temp": "Coldest outdoor temperature the advised line must cover (default -10 °C). The line is determined from this point up to the heating limit."
+              "chart_days": "Period of the points in the heating curve chart. 0 = current heating season from 1 September."
             }
           },
           "advanced": {

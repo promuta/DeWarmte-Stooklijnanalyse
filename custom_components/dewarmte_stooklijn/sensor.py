@@ -101,7 +101,7 @@ STATUS_ATTRS = (
     "supply_floor", "current_curve_source", "dewarmte_curve", "target_supply_design",
     "target_supply_foot", "r2_target_curve", "measured_supply_design", "measured_supply_foot",
     "r2_current_curve", "pendel_hours", "on_hours", "pendel_ratio", "pendel_per_band",
-    "advice_mode", "advice_range", "analysis_from", "chart_from", "chart_days", "chart_run_hours",
+    "advice_mode", "advice_range", "design_temp", "foot_temp", "analysis_from", "chart_from", "chart_days", "chart_run_hours",
     "missing_statistics", "last_run",
 )
 

@@ -119,13 +119,12 @@
               "emitter_type": "Afgiftesysteem",
               "target_room_temp": "Gewenste kamertemperatuur",
               "margin": "Veiligheidsmarge op aanvoer",
-              "design_temp": "Ontwerptemperatuur buiten",
-              "foot_temp": "Voetpunttemperatuur buiten",
+              "design_temp": "Ontwerptemperatuur buiten (S1)",
+              "foot_temp": "Voetpunttemperatuur buiten (S2)",
               "min_supply": "Minimale aanvoer advies",
               "max_supply": "Maximale aanvoer advies",
               "days": "Analyseperiode",
-              "chart_days": "Grafiekperiode",
-              "cover_temp": "Laagste buitentemperatuur voor advies"
+              "chart_days": "Grafiekperiode"
             },
             "data_description": {
               "advice_mode": "Efficiënt: advieslijn volgt de benodigde aanvoer (laagste temperatuur, bij zacht weer kortere cycli). Weinig starts: lijn blijft over het hele bereik boven de anti-pendel-ondergrens.",
@@ -133,13 +132,12 @@
               "emitter_type": "Bepaalt de radiatorexponent n (te overschrijven onder Geavanceerd).",
               "target_room_temp": "0 = mediaan van de gemeten kamertemperatuur.",
               "margin": "Wordt bij elke berekende benodigde aanvoer opgeteld.",
-              "design_temp": "Koude punt waarop advies en huidige lijn worden uitgedrukt (standaard -10 °C). Heeft geen invloed op de lijn zelf.",
-              "foot_temp": "Warme punt waarop advies en huidige lijn worden uitgedrukt (standaard +15 °C). Heeft geen invloed op de lijn zelf.",
+              "design_temp": "Koudste buitentemperatuur waarvoor het advies moet volstaan; tevens het S1-punt in de DeWarmte-app. Standaard -10 °C.",
+              "foot_temp": "Het S2-punt waarop de lijn wordt uitgedrukt; heeft geen invloed op de lijn zelf. Standaard +15 °C.",
               "min_supply": "Advies komt nooit lager dan deze waarde.",
               "max_supply": "Advies komt nooit hoger dan deze waarde.",
               "days": "Aantal dagen historie voor de berekening van het advies.",
-              "chart_days": "Periode van de punten in de stooklijngrafiek. 0 = huidig stookseizoen vanaf 1 september.",
-              "cover_temp": "Koudste buitentemperatuur waarvoor de advieslijn moet volstaan (standaard -10 °C). De lijn wordt bepaald over dit punt tot de stookgrens."
+              "chart_days": "Periode van de punten in de stooklijngrafiek. 0 = huidig stookseizoen vanaf 1 september."
             }
           },
           "advanced": {

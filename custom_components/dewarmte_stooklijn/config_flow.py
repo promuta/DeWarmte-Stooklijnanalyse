@@ -75,7 +75,6 @@ ANALYSIS_FIELDS = {
     CONF_MARGIN: lambda: _num(0, 5, 0.5, "K"),
     CONF_DESIGN_TEMP: lambda: _num(-25, 0, 1, "°C"),
     CONF_FOOT_TEMP: lambda: _num(5, 20, 1, "°C"),
-    CONF_COVER_TEMP: lambda: _num(-25, 5, 1, "°C"),
     CONF_MIN_SUPPLY: lambda: _num(15, 40, 0.5, "°C"),
     CONF_MAX_SUPPLY: lambda: _num(30, 75, 1, "°C"),
     CONF_DAYS: lambda: _num(7, 365, 1, "dagen"),
