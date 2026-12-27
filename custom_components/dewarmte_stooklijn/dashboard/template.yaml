@@ -79,15 +79,15 @@ views:
         title: Temperaturen – 24 uur
         hours_to_show: 24
         entities:
-          - entity: @@outdoor_now@@
+          - entity: @@src_outdoor@@
             name: Buiten
-          - entity: @@room_now@@
+          - entity: @@src_room@@
             name: Binnen
           - entity: @@room_target@@
             name: Gewenst
-          - entity: @@supply_now@@
+          - entity: @@src_supply@@
             name: Aanvoer
-          - entity: @@return_now@@
+          - entity: @@src_return@@
             name: Retour
           - entity: @@curve_target_now@@
             name: Stooklijn
@@ -95,9 +95,9 @@ views:
         title: Vermogen – 24 uur
         hours_to_show: 24
         entities:
-          - entity: @@heat_power_now@@
+          - entity: @@src_heat_power@@
             name: Warmte
-          - entity: @@elec_power_now@@
+          - entity: @@src_elec_power@@
             name: Stroom
           - entity: @@heat_demand_now@@
             name: Warmtevraag huis
@@ -231,11 +231,11 @@ views:
         title: Temperaturen – 7 dagen
         hours_to_show: 168
         entities:
-          - entity: @@outdoor_now@@
+          - entity: @@src_outdoor@@
             name: Buiten
-          - entity: @@room_now@@
+          - entity: @@src_room@@
             name: Binnen
-          - entity: @@supply_now@@
+          - entity: @@src_supply@@
             name: Aanvoer
           - entity: @@curve_target_now@@
             name: Stooklijn
@@ -243,9 +243,9 @@ views:
         title: Vermogen – 7 dagen
         hours_to_show: 168
         entities:
-          - entity: @@heat_power_now@@
+          - entity: @@src_heat_power@@
             name: Warmte
-          - entity: @@elec_power_now@@
+          - entity: @@src_elec_power@@
             name: Stroom
 
   - title: Status

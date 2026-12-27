@@ -64,6 +64,16 @@ ENTITIES = {
     "chart": ("image", "Stooklijngrafiek"),
     "recalc": ("button", "Herbereken"),
 }
+# Historiegrafieken gebruiken de bronsensoren (DeWarmte/Tado): die hebben historie van vóór
+# de installatie van deze integratie. placeholder -> (optiesleutel, live-sensor als terugval)
+SOURCE_KEYS = {
+    "src_outdoor": ("outdoor_sensor", "outdoor_now"),
+    "src_room": ("room_sensor", "room_now"),
+    "src_supply": ("supply_sensor", "supply_now"),
+    "src_return": ("return_sensor", "return_now"),
+    "src_heat_power": ("heat_power_sensor", "heat_power_now"),
+    "src_elec_power": ("elec_power_sensor", "elec_power_now"),
+}
 READ_ONLY_FORBIDDEN = ("climate.", "number.", "select.", "switch.", "input_number.",
                        "input_select.", "input_boolean.", "water_heater.", "time.", "light.")
 
@@ -109,7 +119,32 @@ def build_mapping(registry: dict[str, str], prefix: str) -> tuple[dict[str, str]
         else:
             mapping[key] = f"{domain}.{prefix}_{slugify(name)}"
             fallback.append(key)
+    for src_key, (_opt, live_key) in SOURCE_KEYS.items():
+        mapping[src_key] = mapping[live_key]
     return mapping, fallback
+
+
+def add_sources(mapping: dict[str, str], opts: dict) -> list[str]:
+    """Vervang de grafiek-placeholders door de ingestelde bronsensoren (alleen sensor.*)."""
+    used = []
+    for src_key, (opt_key, _live) in SOURCE_KEYS.items():
+        eid = opts.get(opt_key)
+        if isinstance(eid, str) and re.fullmatch(r"sensor\.[a-z0-9_]+", eid):
+            mapping[src_key] = eid
+            used.append(src_key)
+    return used
+
+
+def options_from_config_entries(config_dir: Path) -> dict:
+    """Sensoren en opties van deze integratie uit .storage/core.config_entries (voor de CLI)."""
+    path = config_dir / ".storage" / "core.config_entries"
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for e in data.get("data", {}).get("entries", []):
+        if e.get("domain") == PLATFORM:
+            return {**(e.get("data") or {}), **(e.get("options") or {})}
+    return {}
 
 
 def main(argv=None) -> int:
@@ -123,11 +158,13 @@ def main(argv=None) -> int:
     out = a.output or cfg / "dashboards" / "dewarmte_stooklijn.yaml"
     registry = from_registry(cfg)
     mapping, fallback = build_mapping(registry, a.prefix)
+    sources = add_sources(mapping, options_from_config_entries(cfg))
     text = render((HERE / "template.yaml").read_text(encoding="utf-8"), mapping)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     print(f"Dashboard geschreven: {out}")
     print(f"Entiteiten uit register: {len(ENTITIES) - len(fallback)}/{len(ENTITIES)}")
+    print(f"Grafieken met bronsensoren: {len(sources)}/{len(SOURCE_KEYS)}")
     if fallback:
         print("Niet in register gevonden (standaardnaam gebruikt): " + ", ".join(fallback))
         print("Is de integratie al ingesteld en Home Assistant herstart?")

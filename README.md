@@ -174,6 +174,14 @@ schakelaar-entiteiten op, dus vanaf het dashboard kun je niets aan de warmtepomp
 Het dashboard zelf is ook niet te bewerken: het draait in YAML-modus en opslaan wordt geweigerd.
 De generator controleert bij het opbouwen dat er geen bedienbare entiteiten in staan.
 
+### Historie in de grafieken
+De historiegrafieken (temperaturen en vermogen) gebruiken de **bronsensoren** die je bij de
+integratie hebt ingesteld, zoals de DeWarmte- en Tado-sensoren. Daardoor tonen ze ook de periode
+van vóór de installatie van Stooklijnanalyse. Vermogen staat in de grafieken in de eenheid van de
+bronsensor (bij DeWarmte kW); de tegels en meters tonen W. Grafieken van berekende waarden
+(COP actueel, stooklijn-aanvoer nu, advies en warmtevraag) hebben pas historie vanaf de installatie.
+De stooklijngrafiek en de analyse gebruiken altijd al de volledige historie van de bronsensoren.
+
 ### Tabbladen
 
 | Tab | Inhoud |

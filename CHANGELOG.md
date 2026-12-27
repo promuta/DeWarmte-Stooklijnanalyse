@@ -1,3 +1,7 @@
+## 0.5.6
+- Historiegrafieken op het dashboard gebruiken de ingestelde bronsensoren (DeWarmte/Tado),
+  zodat ze ook de periode van vóór de installatie van deze integratie tonen.
+
 ## 0.5.5
 - Sensoren *Gewenste kamertemperatuur (berekening)* (attribuut *bron*: ingesteld of gemeten mediaan)
   en *Gemeten kamertemperatuur (mediaan)*.

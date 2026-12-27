@@ -117,6 +117,7 @@ async def async_install_dashboard(hass: HomeAssistant, entry: ConfigEntry) -> No
             if eid:
                 found[key] = eid
         mapping, missing = rd.build_mapping(found, "dewarmte_stooklijnanalyse")
+        sources = rd.add_sources(mapping, {**entry.data, **entry.options})
         if missing:
             _LOGGER.warning("Stooklijn-dashboard: niet in register gevonden: %s", ", ".join(missing))
         config = yaml.safe_load(rd.render(template, mapping))
@@ -129,7 +130,7 @@ async def async_install_dashboard(hass: HomeAssistant, entry: ConfigEntry) -> No
             hass, LOVELACE, frontend_url_path=URL_PATH, sidebar_title=TITLE,
             sidebar_icon=ICON, require_admin=False, config={"mode": "yaml"}, update=ours)
         entry.async_on_unload(lambda: _remove(hass))
-        _LOGGER.info("Stooklijn-dashboard geregistreerd op /%s (%d entiteiten gekoppeld)",
-                     URL_PATH, len(found))
+        _LOGGER.info("Stooklijn-dashboard geregistreerd op /%s (%d entiteiten gekoppeld, "
+                     "%d grafieken met bronhistorie)", URL_PATH, len(found), len(sources))
     except Exception:  # noqa: BLE001 - dashboard mag de analyse nooit blokkeren
         _LOGGER.exception("Dashboardinstallatie mislukt; stooklijnanalyse blijft werken")
