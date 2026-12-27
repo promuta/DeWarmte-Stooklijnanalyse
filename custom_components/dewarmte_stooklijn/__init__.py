@@ -15,6 +15,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    from .dashboard_install import async_install_dashboard
+    await async_install_dashboard(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True
 

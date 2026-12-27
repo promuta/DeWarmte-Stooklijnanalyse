@@ -461,3 +461,22 @@ HACS biedt de nieuwe release daarna als update aan.
 
 ## Licentie
 MIT – zie [LICENSE](LICENSE). Geen officiële software van DeWarmte; gebruik op eigen risico.
+
+## Dashboard automatisch installeren (v0.5.1)
+
+Na installatie en configuratie registreert de integratie een eigen dashboard
+**Stooklijnanalyse** op `/dewarmte-stooklijn`, zichtbaar in de zijbalk.
+Geen SSH, YAML-kopie of `configuration.yaml` nodig. De bestaande vier tabbladen
+blijven behouden, inclusief de knop **Herbereken**. Alle andere entiteiten
+zijn read-only.
+
+Bij een update wordt uitsluitend het door de integratie beheerde dashboard
+vernieuwd. Een dashboard dat al hetzelfde URL-pad gebruikt, wordt niet overschreven.
+De integratie verwijdert het dashboard niet bij de-installatie. Pas je het beheerde
+dashboard handmatig aan, dan kunnen je wijzigingen bij een volgende update
+worden vervangen; maak voor eigen aanpassingen een kopie via de UI.
+
+**Let op:** dit onderdeel gebruikt Home Assistants interne Lovelace-opslag-API.
+Test op je HA-versie en controleer bij fouten het logboek onder
+`custom_components.dewarmte_stooklijn.dashboard_install`. De stooklijnanalyse
+blijft beschikbaar als dashboardinstallatie mislukt.

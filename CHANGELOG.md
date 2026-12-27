@@ -1,3 +1,7 @@
+## 0.5.1
+- Automatische installatie en updates van read-only dashboard via Lovelace.
+- Herbereken-knop behouden; bestaande dashboards worden beschermd.
+
 # Changelog
 
 ## 0.5.0
