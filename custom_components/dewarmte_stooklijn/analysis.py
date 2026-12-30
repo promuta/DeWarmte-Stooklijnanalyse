@@ -246,7 +246,7 @@ def analyse(samples: list[HourSample], cfg: Config,
         res["min_modulation_source"] = "ingesteld"
     elif cfg.model_min_modulation:
         p_min = cfg.model_min_modulation
-        res["min_modulation_source"] = f"pompmodel {cfg.model_name or ''}".strip()
+        res["min_modulation_source"] = f"pompmodel {(cfg.model_name or '').upper()}".strip()
     elif p_meas is not None:
         p_min = p_meas
         res["min_modulation_source"] = f"gemeten (P{cfg.modulation_percentile:g} continue uren)"
@@ -258,7 +258,7 @@ def analyse(samples: list[HourSample], cfg: Config,
     if (p_meas is not None and cfg.model_min_modulation
             and p_meas > 1.5 * cfg.model_min_modulation):
         msgs.append(f"Gemeten minimale modulatie ({p_meas:.0f} W) is veel hoger dan het minimum van de "
-                    f"{cfg.model_name or 'pomp'} ({cfg.model_min_modulation:.0f} W): de pomp regelt "
+                    f"{(cfg.model_name or 'pomp').upper()} ({cfg.model_min_modulation:.0f} W): de pomp regelt "
                     f"waarschijnlijk niet terug, bijv. door een minimale aanvoertemperatuur. "
                     f"De modelwaarde wordt gebruikt.")
     res["min_modulation_w"] = None if p_min is None else round(p_min)

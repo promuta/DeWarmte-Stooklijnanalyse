@@ -18,19 +18,19 @@ AO = ao_season()
 
 # ---------------- pompmodel ----------------
 def test_detect_model_from_entity_ids():
-    assert models.detect(["number.verwarming_dewarmte_mp_m_1104_heat_curve_s1_outside_temperature"]) == "MP"
-    assert models.detect(["number.dewarmte_ao_a_2203_heat_curve_s1_outside_temperature"]) == "AO"
+    assert models.detect(["number.verwarming_dewarmte_mp_m_1104_heat_curve_s1_outside_temperature"]) == "mp"
+    assert models.detect(["number.dewarmte_ao_a_2203_heat_curve_s1_outside_temperature"]) == "ao"
     assert models.detect(["number.foo_heat_curve_s1"]) is None
-    assert models.resolve("AO", []) == "AO"
+    assert models.resolve("ao", []) == "ao"
     assert models.resolve("anders", ["number.dewarmte_mp_x"]) is None
-    assert models.resolve("auto", ["number.dewarmte_mp_x"]) == "MP"
+    assert models.resolve("auto", ["number.dewarmte_mp_x"]) == "mp"
 
 
 # ---------------- minimale modulatie ----------------
 def test_measured_min_modulation_too_high_on_ao():
     """Met minimaal 30 °C aanvoer regelt de AO niet terug: de meting valt veel te hoog uit."""
     r = analyse(AO[-60 * 24:], Config(emitter_exponent=1.25), AO)
-    assert r["min_modulation_measured_w"] > 2 * models.MIN_MODULATION["AO"]
+    assert r["min_modulation_measured_w"] > 2 * models.MIN_MODULATION["ao"]
 
 
 def test_model_value_used_and_warned():
@@ -112,3 +112,16 @@ def test_dashboard_has_explanations():
     analyse_view = next(v for v in doc["views"] if v["path"] == "analyse")
     assert m["runs_per_day"] in yaml.safe_dump(analyse_view)
     assert not re.search(r"\b(number|climate|select|switch)\.", yaml.safe_dump(doc))
+
+
+def test_old_uppercase_option_still_works():
+    assert models.resolve("MP", []) == "mp" and models.resolve("AO", []) == "ao"
+
+
+def test_option_values_are_valid_translation_keys():
+    import re
+    from conftest import COMP
+    import json
+    for f in ("nl.json", "en.json"):
+        opts = json.loads((COMP / "translations" / f).read_text())["selector"]["heat_pump_model"]["options"]
+        assert all(re.fullmatch(r"[a-z0-9][a-z0-9_-]*[a-z0-9]|[a-z0-9]", k) for k in opts)

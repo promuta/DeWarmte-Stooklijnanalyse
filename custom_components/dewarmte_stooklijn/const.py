@@ -48,7 +48,7 @@ CONF_MIN_SUPPLY = "min_supply"
 CONF_MAX_SUPPLY = "max_supply"
 CONF_MIN_MODULATION = "min_modulation_w"
 CONF_HP_MODEL = "heat_pump_model"
-HP_MODELS = ("auto", "MP", "AO", "anders")
+HP_MODELS = ("auto", "mp", "ao", "anders")
 
 # ---- geavanceerd ----
 CONF_MOD_PERCENTILE = "modulation_percentile"

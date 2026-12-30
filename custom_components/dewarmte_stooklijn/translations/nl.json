@@ -201,8 +201,8 @@
     "heat_pump_model": {
       "options": {
         "auto": "Automatisch",
-        "MP": "Pomp MP",
-        "AO": "Pomp AO",
+        "mp": "Pomp MP",
+        "ao": "Pomp AO",
         "anders": "Ander model"
       }
     }
