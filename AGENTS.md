@@ -92,6 +92,19 @@ Wijzig je formules: werk ook de sectie "De berekening in detail" in `README.md` 
 `tests/test_analysis.py` groen (die herleidt de bekende woning uit de simulatie).
 
 ## Bekende valkuilen (eerder misgegaan)
+- **`floor` in de code = ondergrens** (anti-pendel, `supply_floor`, `floor_upto`), géén
+  vloerverwarming. Het afgiftesysteem is `emitter_type` (vloer/gemengd/radiator/...).
+  Hernoem `supply_floor` niet: dat is een unique_id-sleutel met historie.
+- **Datagedreven eerst** (`learn.py`): metingen gaan voor het model; voeg geen vaste aannames toe
+  waar een meting mogelijk is. Nieuwe instellingen alleen onder Geavanceerd.
+- **Ondergrens tot stookgrens** trok de lijn omhoog; de ondergrens geldt alleen tot `floor_upto` (P95 buitentemp. in stookuren).
+- **Minimale modulatie meten** werkt niet als de pomp niet terugregelt (bijv. minimale aanvoer 30 °C):
+  de meting valt veel te hoog uit. Volgorde: ingesteld > `models.MIN_MODULATION` > gemeten.
+- **Pendelen**: start-/stopuur van een thermostaatcyclus is geen pendelen (aan-periode met een vol uur).
+- **S1/S2 nooit begrenzen**: min./max. aanvoer begrenzen alleen *Advies-aanvoer nu*, anders
+  verschuift de lijn.
+- **Momentaan vs. gemiddeld**: zet op het dashboard geen momentaan vermogen naast een gemiddelde
+  zonder label; gebruik de 24-uurssensoren.
 - **NumberSelector zonder eenheid**: nooit `unit_of_measurement=None` doorgeven; HA geeft dan
   `400: Bad Request` bij het openen van Configureren. Gebruik `_num()` in `config_flow.py`.
 - **Options flow**: geen eigen `__init__(config_entry)`; gebruik `self.config_entry`.

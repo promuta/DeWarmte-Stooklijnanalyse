@@ -1,3 +1,14 @@
+## 0.6.0
+- Nieuwe optie *Warmtepompmodel* (automatisch herkend). Minimale modulatie: ingesteld >
+  modelwaarde (MP 2350 W, AO 1400 W) > gemeten, met waarschuwing bij een te hoge meting.
+- Pendelen: thermostaatcycli tellen niet meer mee; nieuwe sensoren *Aan-perioden per dag* en
+  *Gemiddelde lengte aan-periode*.
+- Min./max. aanvoer verschuiven de advieslijn niet meer; *Advies-aanvoer nu* wordt begrensd.
+- Nieuwe sensoren *Benodigde aanvoer nu*, *Gemiddeld geleverd vermogen 24 uur* en
+  *Warmtevraag huis 24 uur*.
+- Dashboard: kaart *Waarom verschillen deze waarden?*, duidelijkere labels (nu vs. gemiddeld)
+  en een nieuw tabblad *Uitleg* met werkwijze en woordenlijst.
+
 ## 0.5.8
 - Dashboard, tab Stooklijn: S1/S2-adviesblok met buitentemperatuur, geadviseerde aanvoer,
   huidige DeWarmte-lijn en wijziging per punt.
@@ -28,6 +39,22 @@
 - Herbereken-knop behouden; bestaande dashboards worden beschermd.
 
 # Changelog
+
+## 0.7.1
+- Afgiftesysteem: nieuwe keuze *Gemengd (radiatoren + vloer)*; staat weer onder Analyse.
+- Gefitte afgifte-exponent blijft binnen ±0,15 van het gekozen afgiftesysteem.
+
+## 0.7.0
+- Datagedreven: afgifte-exponent gefit, anti-pendel-ondergrens uit waargenomen starts per uur,
+  benodigde aanvoer per buitentemperatuurband begrensd door metingen; per punt 'gemeten' of 'model'.
+- 5-minutenwaarnemingen worden per uur blijvend bewaard (max. 400 dagen).
+- Knop *Reset leerdata* (met bevestiging op het dashboard) voor na een fysieke wijziging.
+- Instellingen: Analyse bevat alleen nog adviesmodus, pompmodel, gewenste kamertemperatuur, S1 en S2.
+
+## 0.6.1
+- Fix: in adviesmodus *weinig starts* trok de anti-pendel-ondergrens de advieslijn tot de
+  stookgrens omhoog. De ondergrens geldt nu tot de buitentemperatuur waaronder 95 % van de
+  stookuren valt (attribuut `floor_upto` van *Analysestatus*).
 
 ## 0.5.0
 - Read-only dashboard (4 tabbladen: Nu, Stooklijn, Analyse, Status) met eigen entity_id's.

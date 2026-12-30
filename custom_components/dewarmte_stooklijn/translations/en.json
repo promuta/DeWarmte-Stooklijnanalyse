@@ -115,29 +115,19 @@
             "name": "Analysis",
             "data": {
               "advice_mode": "Advice mode",
-              "min_modulation_w": "Heat pump minimum modulation",
-              "emitter_type": "Heat emitters",
               "target_room_temp": "Desired room temperature",
-              "margin": "Safety margin on supply",
               "design_temp": "Design outdoor temperature (S1)",
               "foot_temp": "Foot point outdoor temperature (S2)",
-              "min_supply": "Minimum advised supply",
-              "max_supply": "Maximum advised supply",
-              "days": "Analysis period",
-              "chart_days": "Chart period"
+              "heat_pump_model": "Heat pump model",
+              "emitter_type": "Heat emitters"
             },
             "data_description": {
               "advice_mode": "Efficient: advice line follows the required supply temperature (lowest temperature, shorter cycles in mild weather). Fewer starts: line stays above the anti-cycling floor over the whole range.",
-              "min_modulation_w": "Lowest continuously deliverable heat. DeWarmte Pomp MP: 2350 W. 0 = automatic from your own data (see sensor 'Minimale modulatie gemeten').",
-              "emitter_type": "Determines radiator exponent n (can be overridden under Advanced).",
               "target_room_temp": "0 = median of the measured room temperature.",
-              "margin": "Added to every calculated required supply temperature.",
               "design_temp": "Coldest outdoor temperature the advice must cover; also the S1 point in the DeWarmte app. Default -10 °C.",
               "foot_temp": "The S2 point at which the line is expressed; does not affect the line itself. Default +15 °C.",
-              "min_supply": "Advice never goes below this value.",
-              "max_supply": "Advice never goes above this value.",
-              "days": "Days of history used to calculate the advice.",
-              "chart_days": "Period of the points in the heating curve chart. 0 = current heating season from 1 September."
+              "heat_pump_model": "Sets the default minimum modulation (Pomp MP 2350 W, Pomp AO 1400 W). Automatic = detected from the DeWarmte entities.",
+              "emitter_type": "Sets the starting value of the emitter exponent. It is refined from your data within ±0.15 of this value. Choose mixed for radiators and floor heating combined."
             }
           },
           "advanced": {
@@ -153,7 +143,13 @@
               "min_day_hours": "Minimum hours per day",
               "max_day_temp": "Max. daily mean outdoor temperature",
               "min_emitter_hours": "Minimum emitter hours",
-              "update_hours": "Recalculate every"
+              "update_hours": "Recalculate every",
+              "min_modulation_w": "Heat pump minimum modulation",
+              "margin": "Safety margin on supply",
+              "min_supply": "Minimum advised supply",
+              "max_supply": "Maximum advised supply",
+              "days": "Analysis period",
+              "chart_days": "Chart period"
             },
             "data_description": {
               "modulation_percentile": "Only when minimum modulation = 0. Lower = more conservative (default 10).",
@@ -166,7 +162,13 @@
               "min_day_hours": "A day counts with at least this many hours of data.",
               "max_day_temp": "Warmer days are excluded from the heat loss fit.",
               "min_emitter_hours": "Hours with continuously running pump required for the emitter fit.",
-              "update_hours": "Also recalculates immediately on heating curve changes and via the button."
+              "update_hours": "Also recalculates immediately on heating curve changes and via the button.",
+              "min_modulation_w": "Only needed until cycling has been observed. 0 = heat pump model value.",
+              "margin": "Added to every calculated required supply temperature.",
+              "min_supply": "Advice never goes below this value.",
+              "max_supply": "Advice never goes above this value.",
+              "days": "Days of history used to calculate the advice.",
+              "chart_days": "Period of the points in the heating curve chart. 0 = current heating season from 1 September."
             }
           }
         }
@@ -184,6 +186,7 @@
     "emitter": {
       "options": {
         "vloer": "Floor heating (n=1.1)",
+        "gemengd": "Mixed (radiators + floor, n=1.2)",
         "lt_radiator": "LT radiators (n=1.25)",
         "radiator": "Radiators (n=1.3)",
         "convector": "Convectors (n=1.4)"
@@ -193,6 +196,14 @@
       "options": {
         "efficient": "Efficient (follows required supply)",
         "weinig_starts": "Fewer starts (floor over whole range)"
+      }
+    },
+    "heat_pump_model": {
+      "options": {
+        "auto": "Automatic",
+        "MP": "Pomp MP",
+        "AO": "Pomp AO",
+        "anders": "Other model"
       }
     }
   }

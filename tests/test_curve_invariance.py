@@ -48,7 +48,10 @@ def test_range_ends_at_heating_limit():
     assert r["advice_range"][1] == r["balance_point"]
 
 
-def test_clamp_is_reported():
-    r = analyse(ANA, Config(min_modulation=2350, foot_temp=20, min_supply=25), S)
-    assert r["advice_supply_foot"] == 25
-    assert any("begrensd" in m for m in r["messages"])
+def test_min_supply_does_not_shift_line():
+    """v0.6.0: minimale aanvoer begrenst het moment, niet S1/S2 (anders verschuift de lijn)."""
+    free = analyse(ANA, Config(min_modulation=2350, foot_temp=20, min_supply=0), S)
+    capped = analyse(ANA, Config(min_modulation=2350, foot_temp=20, min_supply=25), S)
+    assert capped["advice_supply_design"] == free["advice_supply_design"]
+    assert capped["advice_supply_foot"] == free["advice_supply_foot"] < 25
+    assert any("minimale aanvoer" in m for m in capped["messages"])

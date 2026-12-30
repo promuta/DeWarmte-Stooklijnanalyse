@@ -115,29 +115,19 @@
             "name": "Analyse",
             "data": {
               "advice_mode": "Adviesmodus",
-              "min_modulation_w": "Minimale modulatie warmtepomp",
-              "emitter_type": "Afgiftesysteem",
               "target_room_temp": "Gewenste kamertemperatuur",
-              "margin": "Veiligheidsmarge op aanvoer",
               "design_temp": "Ontwerptemperatuur buiten (S1)",
               "foot_temp": "Voetpunttemperatuur buiten (S2)",
-              "min_supply": "Minimale aanvoer advies",
-              "max_supply": "Maximale aanvoer advies",
-              "days": "Analyseperiode",
-              "chart_days": "Grafiekperiode"
+              "heat_pump_model": "Warmtepompmodel",
+              "emitter_type": "Afgiftesysteem"
             },
             "data_description": {
               "advice_mode": "Efficiënt: advieslijn volgt de benodigde aanvoer (laagste temperatuur, bij zacht weer kortere cycli). Weinig starts: lijn blijft over het hele bereik boven de anti-pendel-ondergrens.",
-              "min_modulation_w": "Laagste continu leverbare warmte. DeWarmte Pomp MP: 2350 W. 0 = automatisch uit je eigen data (zie sensor 'Minimale modulatie gemeten').",
-              "emitter_type": "Bepaalt de radiatorexponent n (te overschrijven onder Geavanceerd).",
               "target_room_temp": "0 = mediaan van de gemeten kamertemperatuur.",
-              "margin": "Wordt bij elke berekende benodigde aanvoer opgeteld.",
               "design_temp": "Koudste buitentemperatuur waarvoor het advies moet volstaan; tevens het S1-punt in de DeWarmte-app. Standaard -10 °C.",
               "foot_temp": "Het S2-punt waarop de lijn wordt uitgedrukt; heeft geen invloed op de lijn zelf. Standaard +15 °C.",
-              "min_supply": "Advies komt nooit lager dan deze waarde.",
-              "max_supply": "Advies komt nooit hoger dan deze waarde.",
-              "days": "Aantal dagen historie voor de berekening van het advies.",
-              "chart_days": "Periode van de punten in de stooklijngrafiek. 0 = huidig stookseizoen vanaf 1 september."
+              "heat_pump_model": "Bepaalt de standaard minimale modulatie (Pomp MP 2350 W, Pomp AO 1400 W). Automatisch = herkend uit de DeWarmte-entiteiten.",
+              "emitter_type": "Bepaalt de startwaarde van de afgifte-exponent. Uit je data wordt de exponent verfijnd, binnen ±0,15 van deze waarde. Kies gemengd bij radiatoren én vloerverwarming."
             }
           },
           "advanced": {
@@ -153,7 +143,13 @@
               "min_day_hours": "Minimaal aantal uren per dag",
               "max_day_temp": "Max. daggemiddelde buiten",
               "min_emitter_hours": "Minimaal aantal afgifte-uren",
-              "update_hours": "Herberekenen elke"
+              "update_hours": "Herberekenen elke",
+              "min_modulation_w": "Minimale modulatie warmtepomp",
+              "margin": "Veiligheidsmarge op aanvoer",
+              "min_supply": "Minimale aanvoer advies",
+              "max_supply": "Maximale aanvoer advies",
+              "days": "Analyseperiode",
+              "chart_days": "Grafiekperiode"
             },
             "data_description": {
               "modulation_percentile": "Alleen bij minimale modulatie = 0. Lager = conservatiever (standaard 10).",
@@ -166,7 +162,13 @@
               "min_day_hours": "Een dag telt mee met minstens zoveel uren data.",
               "max_day_temp": "Warmere dagen tellen niet mee voor het warmteverlies.",
               "min_emitter_hours": "Uren met continu draaiende pomp nodig voor de afgiftefit.",
-              "update_hours": "Daarnaast direct herberekenen bij een stooklijnwijziging en via de knop."
+              "update_hours": "Daarnaast direct herberekenen bij een stooklijnwijziging en via de knop.",
+              "min_modulation_w": "Alleen nodig zolang er geen pendelmetingen zijn. 0 = waarde van het warmtepompmodel.",
+              "margin": "Wordt bij elke berekende benodigde aanvoer opgeteld.",
+              "min_supply": "Advies komt nooit lager dan deze waarde.",
+              "max_supply": "Advies komt nooit hoger dan deze waarde.",
+              "days": "Aantal dagen historie voor de berekening van het advies.",
+              "chart_days": "Periode van de punten in de stooklijngrafiek. 0 = huidig stookseizoen vanaf 1 september."
             }
           }
         }
@@ -184,6 +186,7 @@
     "emitter": {
       "options": {
         "vloer": "Vloerverwarming (n=1,1)",
+        "gemengd": "Gemengd (radiatoren + vloer, n=1,2)",
         "lt_radiator": "LT-radiatoren (n=1,25)",
         "radiator": "Radiatoren (n=1,3)",
         "convector": "Convectoren (n=1,4)"
@@ -193,6 +196,14 @@
       "options": {
         "efficient": "Efficiënt (volgt benodigde aanvoer)",
         "weinig_starts": "Weinig starts (ondergrens over hele bereik)"
+      }
+    },
+    "heat_pump_model": {
+      "options": {
+        "auto": "Automatisch",
+        "MP": "Pomp MP",
+        "AO": "Pomp AO",
+        "anders": "Ander model"
       }
     }
   }

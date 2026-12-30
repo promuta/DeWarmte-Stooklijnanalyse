@@ -60,9 +60,15 @@ ENTITIES = {
     "supply_vs_curve_now": ("sensor", "Aanvoer t.o.v. stooklijn"),
     "room_vs_target_now": ("sensor", "Binnen t.o.v. gewenst"),
     "heat_demand_now": ("sensor", "Geschatte warmtevraag nu"),
+    "need_target_now": ("sensor", "Benodigde aanvoer nu"),
+    "runs_per_day": ("sensor", "Aan-perioden per dag"),
+    "run_length": ("sensor", "Gemiddelde lengte aan-periode"),
+    "heat_power_24h": ("sensor", "Gemiddeld geleverd vermogen 24 uur"),
+    "heat_demand_24h": ("sensor", "Warmtevraag huis 24 uur"),
     "running": ("binary_sensor", "Warmtepomp draait"),
     "chart": ("image", "Stooklijngrafiek"),
     "recalc": ("button", "Herbereken"),
+    "reset_learning": ("button", "Reset leerdata"),
 }
 # Historiegrafieken gebruiken de bronsensoren (DeWarmte/Tado): die hebben historie van vóór
 # de installatie van deze integratie. placeholder -> (optiesleutel, live-sensor als terugval)

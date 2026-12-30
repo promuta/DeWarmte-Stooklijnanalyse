@@ -30,13 +30,18 @@ views:
           - entity: binary_sensor.dewarmte_stooklijnanalyse_warmtepomp_draait
             name: Warmtepomp draait
           - entity: sensor.dewarmte_stooklijnanalyse_geleverd_warmtevermogen
-            name: Geleverde warmte
+            name: Geleverde warmte (nu)
           - entity: sensor.dewarmte_stooklijnanalyse_opgenomen_elektrisch_vermogen
-            name: Opgenomen stroom
+            name: Opgenomen stroom (nu)
           - entity: sensor.dewarmte_stooklijnanalyse_cop_actueel
             name: COP actueel
+          - type: divider
+          - entity: sensor.dewarmte_stooklijnanalyse_gemiddeld_geleverd_vermogen_24_uur
+            name: Geleverd gemiddeld (24 uur)
+          - entity: sensor.dewarmte_stooklijnanalyse_warmtevraag_huis_24_uur
+            name: Warmtevraag huis (24 uur)
           - entity: sensor.dewarmte_stooklijnanalyse_geschatte_warmtevraag_nu
-            name: Geschatte warmtevraag huis
+            name: Warmtevraag huis (gemiddeld bij huidige buitentemp.)
       - type: horizontal-stack
         cards:
           - type: gauge
@@ -67,6 +72,8 @@ views:
         title: Stooklijn op dit moment
         show_header_toggle: false
         entities:
+          - entity: sensor.dewarmte_stooklijnanalyse_benodigde_aanvoer_nu
+            name: Benodigde aanvoer bij huidige buitentemp
           - entity: sensor.dewarmte_stooklijnanalyse_stooklijn_aanvoer_nu
             name: Ingestelde stooklijn bij huidige buitentemp
           - entity: sensor.dewarmte_stooklijnanalyse_advies_aanvoer_nu
@@ -75,6 +82,24 @@ views:
             name: Aanvoer t.o.v. stooklijn
           - entity: sensor.dewarmte_stooklijnanalyse_binnen_t_o_v_gewenst
             name: Binnen t.o.v. gewenst
+      - type: markdown
+        title: Waarom verschillen deze waarden?
+        content: |
+          {% set s = 'sensor.dewarmte_stooklijnanalyse_analysestatus' %}
+          {% set need = states('sensor.dewarmte_stooklijnanalyse_benodigde_aanvoer_nu') %}
+          {% set adv = states('sensor.dewarmte_stooklijnanalyse_advies_aanvoer_nu') %}
+          {% set cur = states('sensor.dewarmte_stooklijnanalyse_stooklijn_aanvoer_nu') %}
+          {% set floor = state_attr(s, 'supply_floor') %}
+          {% if is_number(need) and is_number(adv) %}
+          - **Benodigd nu ({{ need }} °C):** wat je huis bij deze buitentemperatuur gemiddeld nodig heeft.
+          - **Advies nu ({{ adv }} °C):** {% if adv | float - need | float > 1.5 %}{% if state_attr(s, 'advice_mode') == 'weinig_starts' and is_number(floor) and floor | float >= adv | float - 0.5 %}hoger dan nodig door de anti-pendel-ondergrens ({{ floor }} °C) in adviesmodus *weinig starts*.{% else %}hoger dan nodig, omdat de advieslijn recht is en ook bij {{ state_attr(s, 'design_temp') }} °C genoeg moet leveren.{% endif %}{% else %}vrijwel gelijk aan wat nodig is.{% endif %}
+          {% if is_number(cur) %}- **Ingesteld nu ({{ cur }} °C):** {% if cur | float > adv | float + 0.5 %}hoger dan het advies; je stooklijn kan omlaag.{% elif cur | float < need | float - 0.5 %}lager dan nodig; het wordt waarschijnlijk te koud.{% else %}in orde.{% endif %}
+          {% endif %}
+          {% else %}
+          *Benodigde aanvoer* is er pas na een geslaagde analyse, en niet boven de stookgrens (dan is geen warmte nodig).
+          {% endif %}
+
+          *Geleverde warmte* hierboven is het vermogen **op dit moment**, terwijl de pomp draait. Een pomp die door de thermostaat aan en uit gaat, levert tijdens het draaien meer dan het huis gemiddeld nodig heeft. Vergelijk daarom *Geleverd gemiddeld (24 uur)* met *Warmtevraag huis (24 uur)*.
       - type: history-graph
         title: Temperaturen – 24 uur
         hours_to_show: 24
@@ -134,6 +159,11 @@ views:
 
           Vul in de DeWarmte-app bij **S1** en **S2** de buiten- en aanvoertemperatuur uit deze tabel in.
           *Nu (DeWarmte)* is je huidige stooklijn op dezelfde buitentemperaturen.
+          {% set mr = state_attr(s, 'measured_range') %}
+          {% if mr and state_attr(s, 's1_extrapolated') %}
+
+          ⚠️ **S1 is doorgetrokken**: gemeten is pas vanaf {{ mr[0] }} °C buiten. Verlaag S1 in kleine stappen.
+          {% endif %}
           {% else %}
           Nog geen advies beschikbaar (status: {{ states(s) }}). Zie het tabblad *Status*.
           {% endif %}
@@ -231,6 +261,10 @@ views:
         entities:
           - entity: sensor.dewarmte_stooklijnanalyse_pendelaandeel
             name: Pendelaandeel
+          - entity: sensor.dewarmte_stooklijnanalyse_aan_perioden_per_dag
+            name: Aan-perioden per dag (minimaal)
+          - entity: sensor.dewarmte_stooklijnanalyse_gemiddelde_lengte_aan_periode
+            name: Gemiddelde lengte aan-periode
           - entity: sensor.dewarmte_stooklijnanalyse_minimale_modulatie
             name: Minimale modulatie (gebruikt)
           - entity: sensor.dewarmte_stooklijnanalyse_minimale_modulatie_gemeten
@@ -284,6 +318,9 @@ views:
           Dagen gebruikt: {{ state_attr(s,'days_used') }}/{{ state_attr(s,'days_total') }} · afgifte-uren: {{ state_attr(s,'emitter_hours') }}
           Analyse vanaf {{ state_attr(s,'analysis_from') }} · grafiek vanaf {{ state_attr(s,'chart_from') }} ({{ state_attr(s,'chart_days') }} dagen)
           Minimale modulatie: {{ state_attr(s,'min_modulation_source') }}
+          Leerdata: {{ state_attr(s,'learn_hours') or 0 }} uur aan 5-minutenmetingen{% if state_attr(s,'data_since') %} · data vanaf {{ state_attr(s,'data_since') }}{% endif %}
+          Ondergrens: {{ state_attr(s,'floor_source') or '-' }} · afgifte-exponent: {{ state_attr(s,'n_source') or '-' }}
+          {% set mr = state_attr(s,'measured_range') %}{% if mr %}Gemeten bereik buiten: {{ mr[0] }} tot {{ mr[1] }} °C{% endif %}
           Kamertemperatuur berekening: {{ state_attr(s,'room_temp_used') }} °C ({{ state_attr(s,'room_temp_source') or '-' }}) · gemeten mediaan: {{ state_attr(s,'room_temp_measured') }} °C
           Laatste berekening: {{ state_attr(s,'last_run') }}
 
@@ -302,3 +339,56 @@ views:
             name: Analysestatus
           - entity: button.dewarmte_stooklijnanalyse_herbereken
             name: Herbereken
+          - type: button
+            entity: button.dewarmte_stooklijnanalyse_reset_leerdata
+            name: Reset leerdata
+            action_name: Reset
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.dewarmte_stooklijnanalyse_reset_leerdata
+              confirmation:
+                text: >-
+                  Alle geleerde data wissen? Doe dit alleen na een fysieke wijziging
+                  (radiatoren, isolatie, andere pomp), niet na een stooklijnwijziging.
+                  Het advies is daarna weer onvoldoende totdat er 7 dagen nieuwe data zijn.
+  - title: Uitleg
+    path: uitleg
+    icon: mdi:help-circle-outline
+    cards:
+      - type: markdown
+        title: Hoe het advies tot stand komt
+        content: |
+          1. **Warmteverlies.** Per dag wordt het gemiddeld geleverde vermogen vergeleken met het verschil tussen binnen- en buitentemperatuur. Daaruit volgt hoeveel watt je huis per graad verschil verliest, en bij welke buitentemperatuur geen verwarming meer nodig is (de *stookgrens*).
+          2. **Afgifte.** Uit de uren waarin de pomp het hele uur draaide, volgt hoeveel warmte je radiatoren en vloer afgeven bij een bepaalde watertemperatuur.
+          3. **Benodigde aanvoer.** Samen geven die per buitentemperatuur de laagste aanvoertemperatuur waarbij je huis op temperatuur blijft, plus een kleine veiligheidsmarge.
+          4. **Advieslijn.** De stooklijn van DeWarmte is een rechte lijn door S1 en S2. Gezocht wordt de rechte lijn die van de ontwerptemperatuur (S1) tot de stookgrens nergens onder de benodigde aanvoer komt en daar zo dicht mogelijk boven ligt, vooral bij de buitentemperaturen die het vaakst voorkomen.
+          5. **Ondergrens.** In adviesmodus *weinig starts* blijft de lijn ook boven de aanvoer waarbij de pomp op zijn minimale vermogen kan blijven draaien.
+
+          Het advies wordt elke 6 uur opnieuw berekend, bij een wijziging van je stooklijn en met **Herbereken**. De integratie stuurt niets naar de warmtepomp: je neemt het advies zelf over in de DeWarmte-app.
+      - type: markdown
+        title: Woordenlijst
+        content: |
+          | Begrip | Betekenis |
+          |:--|:--|
+          | **Stooklijn** | Welke aanvoertemperatuur de pomp maakt bij welke buitentemperatuur. Hoe kouder, hoe warmer het water. |
+          | **S1 / S2** | De twee punten van de stooklijn in de DeWarmte-app: S1 bij koud weer (standaard −10 °C), S2 bij zacht weer (standaard +15 °C). |
+          | **Ontwerptemperatuur (S1)** | De koudste buitentemperatuur waarvoor het advies genoeg warmte moet leveren. |
+          | **Voetpunt (S2)** | Tweede punt waarop de lijn wordt uitgedrukt; verandert de lijn niet. |
+          | **Aanvoer / retour** | Watertemperatuur naar en van de radiatoren of vloer. Het verschil (ΔT) zegt hoeveel warmte het water heeft afgegeven. |
+          | **Warmteverlies (W/K)** | Hoeveel watt je huis verliest per graad verschil tussen binnen en buiten. |
+          | **Stookgrens** | Buitentemperatuur waarboven je huis geen verwarming nodig heeft (zon, mensen en apparaten leveren genoeg). |
+          | **Benodigde aanvoer** | Laagste aanvoertemperatuur waarbij het huis nu op temperatuur blijft. |
+          | **Advieslijn** | Rechte stooklijn die overal minstens de benodigde aanvoer geeft. Ligt bij zacht weer meestal iets boven *benodigd*, omdat hij recht is. |
+          | **Minimale modulatie** | Het laagste vermogen waarop de pomp continu kan draaien (Pomp MP 2350 W, Pomp AO 1400 W). Vraagt het huis minder, dan gaat de pomp aan en uit. |
+          | **Ondergrens anti-pendel** | Laagste aanvoer waarbij de radiatoren dat minimale vermogen nog kwijt kunnen. |
+          | **Pendelen** | Vaak kort aan en uit. Een thermostaat die de pomp na uren draaien uitzet, is géén pendelen. |
+          | **Aan-periode** | Aaneengesloten uren waarin de pomp draaide. Starts binnen één uur zijn in uurdata niet zichtbaar, dus het aantal is een ondergrens. |
+          | **Adviesmodus** | *Efficiënt*: lijn zo laag mogelijk (beste rendement). *Weinig starts*: lijn ook boven de ondergrens (langere runs). |
+          | **COP** | Geleverde warmte gedeeld door opgenomen stroom. *COP actueel* is een momentopname, *gemeten COP* het gemiddelde over de analyseperiode. |
+          | **Momentaan vs. gemiddeld** | *Geleverde warmte* en *COP actueel* gelden voor dit moment. *Warmtevraag* en de 24-uurswaarden zijn gemiddelden. Een pomp die aan en uit gaat, levert tijdens het draaien meer dan het gemiddelde. |
+          | **Gemeten / model** | Per buitentemperatuur staat in de stooklijntabel of het advies op metingen berust of door het model is doorgetrokken. |
+          | **Leerdata** | Waargenomen gedrag (starts per uur, aanvoer, kamertemperatuur) per uur, blijvend bewaard. Hoe meer winterdagen, hoe nauwkeuriger. |
+          | **Reset leerdata** | Wist het geleerde gedrag. Alleen na een fysieke wijziging: radiatoren, isolatie, andere pomp. Niet na een stooklijnwijziging. |
+          | **Gewenste kamertemperatuur** | Temperatuur waarvoor het advies wordt berekend; zet je thermostaat bewust hoger, vul dan hier je echte doel in. |

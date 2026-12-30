@@ -26,8 +26,16 @@ def test_advice_follows_required_supply():
 
 
 def test_weinig_starts_respects_floor():
+    """Ondergrens geldt tot floor_upto (sinds 0.6.1), niet tot het voetpunt."""
     r = analyse(ANA, Config(**CUR, advice_mode="weinig_starts"), S)
-    assert r["advice_supply_foot"] >= r["supply_floor"] - 0.05
+    d, f = r["advice_supply_design"], r["advice_supply_foot"]
+    td, tf = r["design_temp"], r["foot_temp"]
+    line = lambda t: d + (f - d) * (t - td) / (tf - td)
+    floor_pts = [p for p in r["curve"] if p["bron"] == "ondergrens"]
+    assert floor_pts
+    for p in floor_pts:
+        assert p["buiten"] <= r["floor_upto"] + 1e-9
+        assert line(p["buiten"]) >= r["supply_floor"] - 0.1
 
 
 def test_current_line_and_chart_period():

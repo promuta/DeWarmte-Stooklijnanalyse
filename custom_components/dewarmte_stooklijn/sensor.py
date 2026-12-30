@@ -66,6 +66,13 @@ SENSORS: tuple[Desc, ...] = (
        entity_category=DIAG),
     Desc(key="pendel_ratio", name="Pendelaandeel", key_res="pendel_ratio",
          native_unit_of_measurement=PERCENTAGE, state_class=MEAS, suggested_display_precision=0),
+    Desc(key="runs_per_day", name="Aan-perioden per dag", key_res="runs_per_day",
+         state_class=MEAS, suggested_display_precision=1, icon="mdi:restart"),
+    Desc(key="run_length", name="Gemiddelde lengte aan-periode", key_res="avg_run_hours",
+         native_unit_of_measurement="h", state_class=MEAS, suggested_display_precision=1,
+         icon="mdi:timer-outline"),
+    _w("heat_power_24h", "Gemiddeld geleverd vermogen 24 uur", "heat_power_24h_w"),
+    _w("heat_demand_24h", "Warmtevraag huis 24 uur", "heat_demand_24h_w"),
     Desc(key="emitter_power", name="Afgiftevermogen bij dT30", key_res="emitter_power_at_dt30_w",
          native_unit_of_measurement=P, device_class=SensorDeviceClass.POWER,
          suggested_display_precision=0, entity_category=DIAG),
@@ -89,6 +96,7 @@ LIVE_SENSORS: tuple[Desc, ...] = (
          suggested_display_precision=2, icon="mdi:heat-pump-outline"),
     _t("curve_target_now", "Stooklijn-aanvoer nu", "curve_target_now"),
     _t("advice_target_now", "Advies-aanvoer nu", "advice_target_now"),
+    _t("need_target_now", "Benodigde aanvoer nu", "need_target_now"),
     _k("supply_vs_curve_now", "Aanvoer t.o.v. stooklijn", "supply_vs_curve_now"),
     _k("room_vs_target_now", "Binnen t.o.v. gewenst", "room_vs_target_now"),
     _w("heat_demand_now", "Geschatte warmtevraag nu", "heat_demand_now"),
@@ -101,7 +109,9 @@ STATUS_ATTRS = (
     "supply_floor", "current_curve_source", "dewarmte_curve", "target_supply_design",
     "target_supply_foot", "r2_target_curve", "measured_supply_design", "measured_supply_foot",
     "r2_current_curve", "pendel_hours", "on_hours", "pendel_ratio", "pendel_per_band",
-    "advice_mode", "advice_range", "design_temp", "foot_temp", "analysis_from", "chart_from", "chart_days", "chart_run_hours",
+    "advice_mode", "advice_range", "floor_upto", "floor_source", "n_source", "learn_hours",
+    "measured_range", "s1_extrapolated", "data_since", "design_temp", "foot_temp", "hp_model", "runs",
+    "runs_per_day", "avg_run_hours", "heat_power_24h_w", "heat_demand_24h_w", "t_out_24h", "analysis_from", "chart_from", "chart_days", "chart_run_hours",
     "missing_statistics", "last_run",
 )
 
@@ -143,7 +153,8 @@ class StooklijnSensor(CoordinatorEntity, SensorEntity):
                     "gemeten": d.get("room_temp_measured")}
         if k == "min_modulation":
             return {"bron": d.get("min_modulation_source"),
-                    "gemeten_w": d.get("min_modulation_measured_w")}
+                    "gemeten_w": d.get("min_modulation_measured_w"),
+                    "pompmodel": d.get("hp_model")}
         if k == "pendel_ratio":
             return {"per_band": d.get("pendel_per_band"),
                     "pendel_hours": d.get("pendel_hours"), "on_hours": d.get("on_hours")}

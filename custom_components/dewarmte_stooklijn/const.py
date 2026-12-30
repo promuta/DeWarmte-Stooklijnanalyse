@@ -47,6 +47,8 @@ CONF_FOOT_TEMP = "foot_temp"
 CONF_MIN_SUPPLY = "min_supply"
 CONF_MAX_SUPPLY = "max_supply"
 CONF_MIN_MODULATION = "min_modulation_w"
+CONF_HP_MODEL = "heat_pump_model"
+HP_MODELS = ("auto", "MP", "AO", "anders")
 
 # ---- geavanceerd ----
 CONF_MOD_PERCENTILE = "modulation_percentile"
@@ -61,7 +63,7 @@ CONF_MAX_DAY_TEMP = "max_day_temp"
 CONF_MIN_EMITTER_HOURS = "min_emitter_hours"
 CONF_INTERVAL = "update_hours"
 
-EMITTERS = {"vloer": 1.1, "lt_radiator": 1.25, "radiator": 1.3, "convector": 1.4}
+EMITTERS = {"vloer": 1.1, "gemengd": 1.2, "lt_radiator": 1.25, "radiator": 1.3, "convector": 1.4}
 
 POWER_FACTOR = {"W": 1.0, "kW": 1000.0, "MW": 1e6}
 ENERGY_FACTOR = {"Wh": 1.0, "kWh": 1000.0, "MWh": 1e6}
@@ -78,6 +80,7 @@ DEFAULTS = {
     CONF_MIN_SUPPLY: 20.0,
     CONF_MAX_SUPPLY: 55.0,
     CONF_MIN_MODULATION: 0.0,
+    CONF_HP_MODEL: "auto",
     CONF_MOD_PERCENTILE: 10,
     CONF_EMITTER_N: 0.0,
     CONF_PENDEL_DT: 0.5,

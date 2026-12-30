@@ -2,13 +2,17 @@
 
 1. Warmteverlies: daggemiddelden, P = H*(T_kamer - T_buiten) - G -> H (W/K), stookgrens.
 2. Afgifte: uren met continu draaiende pomp, P = K*(T_water_gem - T_kamer)^n, c = dT/P.
-3. Minimale modulatie (ingesteld, of percentiel van continue uren) -> anti-pendel-ondergrens.
+3. Minimale modulatie: ingesteld > waarde van het pompmodel (MP/AO) > percentiel van continue
+   uren -> anti-pendel-ondergrens.
 4. Benodigde aanvoer(t) = vraag + marge (modus 'weinig_starts': ook >= ondergrens).
 5. Advieslijn: rechte lijn die nergens onder de benodigde aanvoer komt en daarboven zo weinig
    mogelijk overschiet, gewogen naar hoe vaak elke buitentemperatuur voorkomt. Bepaald over
    het bereik ontwerptemperatuur (S1) .. stookgrens; het voetpunt (S2) is alleen een uitdrukpunt.
 6. Huidige lijn: DeWarmte-stooklijn > regressie doeltemp-sensor > gemeten aanvoer.
-7. Pendelanalyse per 2 K buitentemperatuur.
+7. Pendelanalyse per 2 K buitentemperatuur. Aan-perioden (aaneengesloten uren met pomp aan)
+   met minstens één volledig uur zijn normale thermostaatcycli: hun start- en stopuur tellen
+   niet als pendelen. Alleen aan-perioden zonder één volledig uur (kort aan/uit) en volle uren
+   met aanvoer ≈ retour tellen als pendeluur.
 8. Grafiekdata over de grafiekperiode: alle dagpunten en alle continue uren.
 """
 from __future__ import annotations
@@ -52,12 +56,15 @@ class Config:
     max_supply: float = 55.0
     exclude_supply_above: float | None = None
     min_modulation: float | None = None
+    model_min_modulation: float | None = None  # minimum van het pompmodel (MP/AO), indien bekend
+    model_name: str | None = None
     modulation_percentile: float = 10.0
     current_design_set: float | None = None
     current_foot_set: float | None = None
     current_set_source: str = "DeWarmte-stooklijn"
     pendel_dt: float = 0.5
     advice_mode: str = "efficient"  # efficient | weinig_starts
+    floor_quantile: float = 0.95  # ondergrens geldt tot dit kwantiel van buitentemp. in stookuren
 
 
 def linreg(xs, ys):
@@ -170,6 +177,17 @@ def analyse(samples: list[HourSample], cfg: Config,
             if r2 < 0.6:
                 msgs.append(f"Lage fitkwaliteit warmteverlies (R²={r2:.2f}).")
 
+    # ---------- 1b. Laatste 24 uur: gemiddeld geleverd tegenover berekende vraag ----------
+    last = [s for s in samples[-24:] if s.p_heat is not None]
+    if last:
+        res["heat_power_24h_w"] = round(sum(max(s.p_heat, 0.0) for s in last) / len(last))
+        outs = [s.t_out for s in last if s.t_out is not None]
+        if outs:
+            t24 = sum(outs) / len(outs)
+            res["t_out_24h"] = round(t24, 1)
+            if H is not None:
+                res["heat_demand_24h_w"] = round(max(0.0, H * (t_bal - t24)))
+
     # ---------- 2. Afgifte ----------
     n = cfg.emitter_exponent
     ks, cs = [], []
@@ -215,23 +233,39 @@ def analyse(samples: list[HourSample], cfg: Config,
     res["analysis_from"] = all_days[0][0] if all_days else None
 
     # ---------- 3. Minimale modulatie ----------
+    # Volgorde: ingesteld > modelwaarde (MP/AO) > gemeten. De meting (percentiel van het vermogen
+    # in continue uren) is alleen juist als de pomp ook echt naar zijn minimum terugregelt. Met een
+    # hoge minimale aanvoertemperatuur gebeurt dat niet en valt de meting veel te hoog uit.
     p_min = cfg.min_modulation
     p_meas = None
+    res["hp_model"] = cfg.model_name
     if len(run) >= cfg.min_emitter_hours:
         p_meas = percentile([s.p_heat for s in run], cfg.modulation_percentile / 100)
         res["min_modulation_measured_w"] = round(p_meas)
     if p_min:
         res["min_modulation_source"] = "ingesteld"
+    elif cfg.model_min_modulation:
+        p_min = cfg.model_min_modulation
+        res["min_modulation_source"] = f"pompmodel {cfg.model_name or ''}".strip()
     elif p_meas is not None:
         p_min = p_meas
         res["min_modulation_source"] = f"gemeten (P{cfg.modulation_percentile:g} continue uren)"
+        msgs.append("Minimale modulatie is uit je eigen data afgeleid en kan te hoog zijn als de pomp "
+                    "niet naar zijn minimum terugregelt. Vul de waarde van je pomp in onder "
+                    "Configureren → Analyse (Pomp MP 2350 W, Pomp AO 1400 W).")
     else:
         p_min = None
+    if (p_meas is not None and cfg.model_min_modulation
+            and p_meas > 1.5 * cfg.model_min_modulation):
+        msgs.append(f"Gemeten minimale modulatie ({p_meas:.0f} W) is veel hoger dan het minimum van de "
+                    f"{cfg.model_name or 'pomp'} ({cfg.model_min_modulation:.0f} W): de pomp regelt "
+                    f"waarschijnlijk niet terug, bijv. door een minimale aanvoertemperatuur. "
+                    f"De modelwaarde wordt gebruikt.")
     res["min_modulation_w"] = None if p_min is None else round(p_min)
 
     # ---------- 7. Pendelanalyse ----------
-    bands: dict[int, dict] = {}
-    on_total = pendel_total = 0
+    # Per uur: aan (pomp draaide in dit uur) en volledig (pomp draaide het hele uur).
+    hours = []
     for s in samples:
         if s.t_out is None or (excl is not None and s.supply is not None and s.supply > excl):
             continue
@@ -243,20 +277,35 @@ def analyse(samples: list[HourSample], cfg: Config,
             cont = s.p_heat_min >= cfg.min_running_power
         else:
             continue
-        if not on:
-            continue
-        low_dt = (s.supply is not None and s.ret is not None
-                  and (s.supply - s.ret) < cfg.pendel_dt)
-        pendel = (not cont) or low_dt
-        b = bands.setdefault(int(math.floor(s.t_out / 2) * 2),
-                             {"on": 0, "pendel": 0, "sup_ok": [], "sup_p": []})
-        b["on"] += 1
-        on_total += 1
-        if pendel:
-            b["pendel"] += 1
-            pendel_total += 1
-        if s.supply is not None:
-            (b["sup_p"] if pendel else b["sup_ok"]).append(s.supply)
+        hours.append((s, on, cont))
+    # Aan-perioden: aaneengesloten uren met pomp aan.
+    runs, cur_run = [], []
+    for item in hours:
+        if item[1]:
+            cur_run.append(item)
+        elif cur_run:
+            runs.append(cur_run)
+            cur_run = []
+    if cur_run:
+        runs.append(cur_run)
+    bands: dict[int, dict] = {}
+    on_total = pendel_total = 0
+    for rn in runs:
+        run_has_full_hour = any(cont for _, _, cont in rn)
+        for s, _on, cont in rn:
+            low_dt = (cont and s.supply is not None and s.ret is not None
+                      and (s.supply - s.ret) < cfg.pendel_dt)
+            # Start-/stopuur van een normale thermostaatcyclus is geen pendelen.
+            pendel = low_dt or (not cont and not run_has_full_hour)
+            b = bands.setdefault(int(math.floor(s.t_out / 2) * 2),
+                                 {"on": 0, "pendel": 0, "sup_ok": [], "sup_p": []})
+            b["on"] += 1
+            on_total += 1
+            if pendel:
+                b["pendel"] += 1
+                pendel_total += 1
+            if s.supply is not None and (cont or pendel):
+                (b["sup_p"] if pendel else b["sup_ok"]).append(s.supply)
     res["pendel_hours"] = pendel_total
     res["on_hours"] = on_total
     res["pendel_ratio"] = round(100 * pendel_total / on_total, 1) if on_total else None
@@ -267,6 +316,12 @@ def analyse(samples: list[HourSample], cfg: Config,
          "aanvoer_pendel": _r(statistics.median(b["sup_p"])) if b["sup_p"] else None}
         for k, b in sorted(bands.items())
     ]
+    # Aantal aan-perioden en lengte. Uurstatistieken tonen geen starts binnen één uur: het aantal
+    # is een ondergrens, en een reeks pendeluren telt als één aan-periode.
+    n_days = len({s.day for s, _, _ in hours})
+    res["runs"] = len(runs)
+    res["runs_per_day"] = round(len(runs) / n_days, 1) if n_days else None
+    res["avg_run_hours"] = round(on_total / len(runs), 1) if runs else None
 
     # ---------- 6. Huidige lijn ----------
     def fit_line(pairs, min_n):
@@ -319,6 +374,9 @@ def analyse(samples: list[HourSample], cfg: Config,
     else:
         msgs.append("Minimale modulatie onbekend: geen anti-pendel-ondergrens toegepast.")
 
+    res["need_params"] = {"room": t_room, "H": H, "tb": t_bal, "K": K, "n": n,
+                          "c": c or 0.0, "margin": cfg.margin}
+
     def demand_supply(t):
         p = H * (t_bal - t)
         if p <= 0:
@@ -329,13 +387,23 @@ def analyse(samples: list[HourSample], cfg: Config,
     # temperatuur waarvoor het advies moet volstaan) tot de stookgrens. Het voetpunt (S2) is
     # alleen een uitdrukpunt. Boven de stookgrens is geen warmte nodig, dus daar geen eis.
     t_lo, t_hi = float(cfg.design_temp), min(t_bal, 25.0)
+    # Anti-pendel-ondergrens alleen waar de pomp in de praktijk stookt: tot het kwantiel
+    # floor_quantile van de buitentemperatuur in uren met draaiende pomp. Daarboven zijn weinig
+    # stookuren; de ondergrens daar zou de hele rechte lijn omhoog trekken.
+    on_t = [s.t_out for s in samples if s.t_out is not None and (
+        (s.p_elec_max is not None and s.p_elec_max >= cfg.min_running_elec)
+        or (s.p_elec_max is None and s.p_heat is not None
+            and s.p_heat > cfg.min_running_power * 0.25))]
+    floor_upto = min(t_hi, percentile(on_t, cfg.floor_quantile)) if on_t else t_hi
+    res["floor_upto"] = _r(floor_upto)
     res["advice_range"] = [_r(t_lo), _r(t_hi)]
     curve, pts = [], []  # pts: onafgeronde waarden voor de berekening
     k = 0
     while t_lo + k <= t_hi + 1e-9:
         t = t_lo + k
         d = demand_supply(t)
-        if floor is not None and cfg.advice_mode == "weinig_starts" and (d is None or floor > d):
+        if (floor is not None and cfg.advice_mode == "weinig_starts" and t <= floor_upto + 1e-9
+                and (d is None or floor > d)):
             v, src_pt = floor, "ondergrens"
         elif d is not None:
             v, src_pt = d, "vraag"
@@ -346,6 +414,10 @@ def analyse(samples: list[HourSample], cfg: Config,
             pts.append((t, v))
         k += 1
     res["curve"] = curve
+    if floor is not None and cfg.advice_mode == "weinig_starts" and floor_upto < t_hi - 0.5:
+        msgs.append(f"Anti-pendel-ondergrens ({floor:.1f} °C) geldt tot {floor_upto:.0f} °C buiten: "
+                    f"daaronder valt {cfg.floor_quantile:.0%} van de uren waarin de pomp draaide. "
+                    f"Bij warmer weer stookt de pomp zelden; daar trekt de ondergrens de lijn niet omhoog.")
     res["advice_mode"] = cfg.advice_mode
 
     if len(pts) < 3:
@@ -375,16 +447,18 @@ def analyse(samples: list[HourSample], cfg: Config,
                 best = (cost, a, b)
     _, a_line, b_line = best
     at = lambda t: a_line + b_line * t
-    clamp = lambda v: max(cfg.min_supply, min(cfg.max_supply, v))
     yd, yf = at(cfg.design_temp), at(cfg.foot_temp)
     span = cfg.foot_temp - cfg.design_temp
-    res["advice_supply_design"] = round(clamp(yd), 1)
-    res["advice_supply_foot"] = round(clamp(yf), 1)
+    # S1/S2 beschrijven de lijn zelf en worden niet begrensd: anders verschuift de lijn. Minimale en
+    # maximale aanvoer begrenzen alleen de aanvoer op een bepaald moment (zie 'Advies-aanvoer nu').
+    res["advice_supply_design"] = round(yd, 1)
+    res["advice_supply_foot"] = round(yf, 1)
     res["advice_slope"] = round((res["advice_supply_design"] - res["advice_supply_foot"]) / span, 3)
-    if clamp(yd) != yd or clamp(yf) != yf:
-        msgs.append(f"Advies begrensd op min./max. aanvoer bij ontwerp- of voetpunt "
-                    f"(lijn: {yd:.1f} / {yf:.1f} °C). Kies een voetpunt tot ca. {t_hi:.0f} °C "
-                    f"of pas min./max. aanvoer aan.")
+    if b_line < 0 and at(t_hi) < cfg.min_supply:
+        t_cross = (cfg.min_supply - a_line) / b_line
+        msgs.append(f"Boven ca. {t_cross:.0f} °C buiten ligt de advieslijn onder de minimale aanvoer "
+                    f"({cfg.min_supply:.0f} °C). Daar geldt de minimale aanvoer; S1/S2 blijven de "
+                    f"rechte lijn, zodat die bij koud weer klopt.")
     if cur:
         res["delta_design"] = round(res["advice_supply_design"] - cur[0], 1)
         res["delta_foot"] = round(res["advice_supply_foot"] - cur[1], 1)
@@ -396,6 +470,6 @@ def analyse(samples: list[HourSample], cfg: Config,
         msgs.append(f"Boven ca. {res['cycling_unavoidable_above']} °C buiten is de warmtevraag "
                     f"kleiner dan de minimale modulatie ({round(p_min)} W): pendelen is daar "
                     f"onvermijdelijk; de ondergrens van {floor:.1f} °C houdt de cycli zo lang mogelijk.")
-    if res["advice_supply_design"] >= cfg.max_supply:
+    if res["advice_supply_design"] > cfg.max_supply:
         msgs.append("Advies raakt max. aanvoertemperatuur: afgifte mogelijk te klein bij ontwerptemperatuur.")
     return res

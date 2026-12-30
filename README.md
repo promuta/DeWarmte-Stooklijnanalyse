@@ -127,13 +127,14 @@ de rest stel je daarna in via **Configureren**.
 | Optie | Standaard | Betekenis |
 |---|---|---|
 | Adviesmodus | Efficiënt | *Efficiënt*: lijn volgt de benodigde aanvoer. *Weinig starts*: lijn blijft boven de anti-pendel-ondergrens |
-| Minimale modulatie | 0 (= gemeten) | Laagste continu leverbare warmte. **Pomp MP: 2350 W** |
-| Afgiftesysteem | Radiatoren | Bepaalt exponent *n*: vloer 1,1 · LT-radiator 1,25 · radiator 1,3 · convector 1,4 |
+| Warmtepompmodel | Automatisch | Herkend uit de DeWarmte-entiteiten; bepaalt de standaard minimale modulatie |
+| Minimale modulatie | 0 (= modelwaarde) | Laagste continu leverbare warmte. **Pomp MP: 2350 W, Pomp AO: 1400 W**. Is het model onbekend, dan gemeten uit je data (kan te hoog uitvallen) |
+| Afgiftesysteem | Radiatoren | Bepaalt exponent *n*: vloer 1,1 · gemengd 1,2 · LT-radiator 1,25 · radiator 1,3 · convector 1,4 (startwaarde; uit je data verfijnd binnen ±0,15) |
 | Gewenste kamertemperatuur | 0 (= gemeten mediaan) | Doel voor de berekening |
 | Veiligheidsmarge | 1 K | Bij elke benodigde aanvoer opgeteld |
 | Ontwerptemperatuur buiten (S1) | −10 °C | Koudste buitentemperatuur waarvoor het advies moet volstaan; tevens het S1-punt in de DeWarmte-app |
 | Voetpunttemperatuur buiten (S2) | +15 °C | Het S2-punt waarop de lijn wordt uitgedrukt; geen invloed op de lijn zelf |
-| Min. / max. aanvoer advies | 20 / 55 °C | Begrenzing van het advies |
+| Min. / max. aanvoer advies | 20 / 55 °C | Begrenzen *Advies-aanvoer nu*; S1/S2 blijven de rechte lijn |
 | Analyseperiode | 60 dagen | Data voor de berekening |
 | Grafiekperiode | 0 (= vanaf 1 september) | Data voor de grafiekpunten |
 
@@ -359,7 +360,7 @@ $$T_{ondergrens} = T_{kamer} + \left(\frac{P_{min}}{K}\right)^{1/n} + \frac{c \c
 - **Pendelen onvermijdelijk boven** $T_{stookgrens} - P_{min}/H$: daar is de vraag van het huis
   kleiner dan wat de pomp minimaal levert, dus pendelt hij hoe dan ook.
 
-In modus **Weinig starts** is de benodigde aanvoer $\max(T_{aanvoer}(t),\ T_{ondergrens})$.
+In modus **Weinig starts** is de benodigde aanvoer $\max(T_{aanvoer}(t),\ T_{ondergrens})$, tot de buitentemperatuur waaronder 95 % van de uren met draaiende pomp valt (`floor_upto`). Daarboven stookt de pomp zelden en geldt alleen de benodigde aanvoer.
 
 ### 6. Advieslijn
 De stooklijn van DeWarmte is een rechte lijn door twee punten, S1 (koud) en S2 (warm). Gezocht wordt
@@ -391,9 +392,31 @@ een melding.
   (alleen indicatief: thermostaat-uit en pendelen drukken de gemeten aanvoer).
 
 ### 8. Pendelanalyse
-Per band van 2 °C buitentemperatuur, alleen uren met pomp **aan**:
-- **pendeluur** = niet het hele uur gedraaid, of ΔT aanvoer−retour < 0,5 K;
-- per band: aantal uren, pendelpercentage, mediane aanvoer in stabiele en pendeluren.
+Een **aan-periode** is een reeks aaneengesloten uren waarin de pomp draaide.
+- Bevat een aan-periode minstens één uur waarin de pomp het hele uur draaide, dan is het een
+  normale cyclus: de thermostaat zet de pomp na uren draaien uit. Het start- en stopuur tellen dan
+  **niet** als pendelen.
+- **Pendeluren** zijn uren in aan-perioden zonder één volledig uur (kort aan en uit), en volle uren
+  waarin aanvoer en retour vrijwel gelijk zijn (ΔT < 0,5 K).
+- *Aan-perioden per dag* en *Gemiddelde lengte aan-periode* geven het ritme van de pomp. Starts
+  binnen één uur zijn in uurstatistieken niet te zien; het aantal is daarom een ondergrens.
+
+### 8b. Leren uit metingen (vanaf 0.7.0)
+Het fysische model (stap 2–5) is de basis; waar metingen zijn, gaan die voor.
+- **Afgifte-exponent** *n*: gefit met $\ln P = \ln K + n \ln \Delta T$ op uren met continu draaiende
+  pomp (minimaal 30 uren, begrensd op 1,0–1,6). Anders de waarde van het afgiftesysteem.
+- **Ondergrens tegen pendelen**: uit 5-minutendata wordt per uur geteld hoe vaak de pomp start.
+  Zijn er pendeluren (≥ 2 starts), dan is de ondergrens het 90e percentiel van de aanvoer in die
+  uren + 0,5 K. Pendelt de pomp niet, dan hooguit de laagste aanvoer waarbij hij rustig draaide.
+  Zonder metingen: het model met de minimale modulatie.
+- **Benodigde aanvoer per band van 2 °C**: draaide de pomp het hele uur en bleef de kamer op
+  temperatuur, dan was die aanvoer genoeg (bovengrens, 25e percentiel). Zakte de kamer weg, dan
+  was hij te laag (ondergrens). Banden met minstens 6 uur metingen heten *gemeten*, de rest *model*.
+- Waarnemingen worden per uur bewaard in `.storage` (max. 400 dagen), omdat Home Assistant
+  5-minutendata zelf maar ~10 dagen bewaart.
+- **Reset leerdata** wist die waarnemingen en laat de analyse alleen nog data vanaf dat moment
+  gebruiken. Gebruik dit na een fysieke wijziging (radiatoren, isolatie, andere pomp), niet na een
+  stooklijnwijziging: metingen bij een andere stooklijn blijven gewoon bruikbaar.
 
 ### 9. Grafiek
 - **Dagpunten**: per dag de benodigde aanvoer volgens formule 4 met het *gemeten* dagvermogen

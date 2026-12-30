@@ -14,6 +14,10 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from . import models
+from homeassistant.helpers.storage import Store
+
+from . import learn
 from .analysis import Config, HourSample, analyse, line_at
 from .const import *  # noqa: F403
 from .discovery import resolve_curve
@@ -48,6 +52,8 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
             update_interval=timedelta(hours=int(float(self.opts[CONF_INTERVAL]))),
         )
         entry.async_on_unload(self._stop_tracking)
+        self._store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.learn")
+        self._learn: dict | None = None
 
     # ---------------- live waarden (dashboard) ----------------
     def source_entities(self) -> list[str]:
@@ -144,12 +150,67 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
         return dt_util.as_utc(now.replace(year=year, month=9, day=1, hour=0, minute=0,
                                           second=0, microsecond=0))
 
+    # ---------------- leerdata ----------------
+    async def _load_learn(self) -> dict:
+        if self._learn is None:
+            self._learn = await self._store.async_load() or {"since": None, "obs": {}}
+        return self._learn
+
+    async def async_reset_learning(self) -> None:
+        """Wis geleerde waarnemingen; analyse gebruikt daarna alleen data vanaf nu."""
+        self._learn = {"since": dt_util.utcnow().timestamp(), "obs": {}}
+        await self._store.async_save(self._learn)
+        _LOGGER.warning("Stooklijnanalyse: leerdata gewist, analyse gebruikt alleen data vanaf nu")
+        await self.async_request_refresh()
+
+    async def _update_observations(self, end) -> list[tuple]:
+        """5-minutenstatistieken (laatste 10 dagen) samenvatten per uur en blijvend bewaren."""
+        o = self.opts
+        learn_data = await self._load_learn()
+        ids = {k: o.get(k) for k in (CONF_OUTDOOR, CONF_ROOM, CONF_SUPPLY, CONF_ELEC_POWER)}
+        store = learn_data.setdefault("obs", {})
+        if ids[CONF_ELEC_POWER] and ids[CONF_OUTDOOR]:
+            begin = end - timedelta(days=10)
+            if learn_data.get("since"):
+                begin = max(begin, dt_util.utc_from_timestamp(learn_data["since"]))
+            want = {v for v in ids.values() if v}
+            try:
+                st = await get_instance(self.hass).async_add_executor_job(
+                    statistics_during_period, self.hass, begin, end, want, "5minute", None,
+                    {"mean"})
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("5-minutenstatistieken niet beschikbaar: %s", err)
+                st = {}
+            fe = self._factor(ids[CONF_ELEC_POWER], POWER_FACTOR)
+            cols: dict[float, dict] = {}
+            for key, eid in ids.items():
+                for row in st.get(eid, []) if eid else []:
+                    if row.get("mean") is not None:
+                        cols.setdefault(_ts(row["start"]), {})[key] = row["mean"]
+            rows = [(ts, c.get(CONF_OUTDOOR), c.get(CONF_ROOM), c.get(CONF_SUPPLY),
+                     None if c.get(CONF_ELEC_POWER) is None else c[CONF_ELEC_POWER] * fe)
+                    for ts, c in cols.items()]
+            new_obs = learn.hourly_obs(rows, float(o[CONF_MIN_RUN_ELEC]))
+            for ob in new_obs[:-1]:  # laatste uur kan onvolledig zijn
+                store[str(int(ob[0]))] = list(ob)
+            cutoff = end.timestamp() - 400 * 86400
+            for k in [k for k in store if int(k) < cutoff]:
+                del store[k]
+            await self._store.async_save(learn_data)
+        return [tuple(v) for _, v in sorted(store.items(), key=lambda kv: int(kv[0]))]
+
     async def _async_update_data(self) -> dict:
         o = self.opts
         t0 = time.monotonic()
         end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
         start = end - timedelta(days=int(float(o[CONF_DAYS])))
+        since = (await self._load_learn()).get("since")
+        since_dt = dt_util.utc_from_timestamp(since) if since else None
+        if since_dt:
+            start = max(start, since_dt)
         chart_start = self._chart_start(end)
+        if since_dt:
+            chart_start = max(chart_start, since_dt)
         fetch_start = min(start, chart_start)
 
         mean_ids = {o.get(k) for k in (CONF_OUTDOOR, CONF_ROOM, CONF_SUPPLY, CONF_RETURN,
@@ -217,6 +278,8 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
 
         design, foot = float(o[CONF_DESIGN_TEMP]), float(o[CONF_FOOT_TEMP])
         cur_d, cur_f, cur_src, curve_info = self._current_line(design, foot)
+        hp_model = models.resolve(o.get(CONF_HP_MODEL, "auto"),
+                                  (curve_info.get("mapping") or {}).values())
         mode = o.get(CONF_ADVICE_MODE)
         cfg = Config(
             target_room_temp=_opt(o[CONF_TARGET_ROOM]),
@@ -234,6 +297,8 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
             max_supply=float(o[CONF_MAX_SUPPLY]),
             exclude_supply_above=_opt(o[CONF_EXCLUDE_ABOVE]),
             min_modulation=_opt(o[CONF_MIN_MODULATION]),
+            model_min_modulation=models.MIN_MODULATION.get(hp_model),
+            model_name=hp_model,
             modulation_percentile=float(o[CONF_MOD_PERCENTILE]),
             current_design_set=cur_d,
             current_foot_set=cur_f,
@@ -247,6 +312,10 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
         chart = [hours[k] for k in keys if k >= c_ts]
         t1 = time.monotonic()
         result = await self.hass.async_add_executor_job(analyse, ana, cfg, chart)
+        obs = await self._update_observations(end)
+        result = await self.hass.async_add_executor_job(learn.refine, result, cfg, ana, obs)
+        result["data_since"] = (dt_util.as_local(since_dt).isoformat(timespec="minutes")
+                               if since_dt else None)
         t_calc = time.monotonic() - t1
         result["hours_read"] = len(hours)
         result["missing_statistics"] = missing

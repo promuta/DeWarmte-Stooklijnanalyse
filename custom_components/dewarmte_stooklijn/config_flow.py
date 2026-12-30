@@ -69,18 +69,19 @@ CURVE_FIELDS = {
 }
 ANALYSIS_FIELDS = {
     CONF_ADVICE_MODE: lambda: _select(ADVICE_MODES, "advice_mode"),
-    CONF_MIN_MODULATION: lambda: _num(0, 20000, 50, "W"),
+    CONF_HP_MODEL: lambda: _select(HP_MODELS, "heat_pump_model"),
     CONF_EMITTER: lambda: _select(EMITTERS, "emitter"),
     CONF_TARGET_ROOM: lambda: _num(0, 25, 0.1, "°C"),
-    CONF_MARGIN: lambda: _num(0, 5, 0.5, "K"),
     CONF_DESIGN_TEMP: lambda: _num(-25, 0, 1, "°C"),
     CONF_FOOT_TEMP: lambda: _num(5, 20, 1, "°C"),
+}
+ADVANCED_FIELDS = {
+    CONF_MIN_MODULATION: lambda: _num(0, 20000, 50, "W"),
+    CONF_MARGIN: lambda: _num(0, 5, 0.5, "K"),
     CONF_MIN_SUPPLY: lambda: _num(15, 40, 0.5, "°C"),
     CONF_MAX_SUPPLY: lambda: _num(30, 75, 1, "°C"),
     CONF_DAYS: lambda: _num(7, 365, 1, "dagen"),
     CONF_CHART_DAYS: lambda: _num(0, 1095, 1, "dagen"),
-}
-ADVANCED_FIELDS = {
     CONF_MOD_PERCENTILE: lambda: _num(1, 50, 1, "%"),
     CONF_EMITTER_N: lambda: _num(0, 2, 0.05),
     CONF_PENDEL_DT: lambda: _num(0, 5, 0.1, "K"),

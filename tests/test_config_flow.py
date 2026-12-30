@@ -76,8 +76,9 @@ def test_config_flow_logic():
 
     ui = {"sensors": {c.CONF_OUTDOOR: "sensor.o", c.CONF_HEAT_ENERGY: "sensor.he"},
           "curve": {**found, c.CONF_CURVE_REDETECT: False},
-          "analysis": {**{k: c.DEFAULTS[k] for k in cf.ANALYSIS_FIELDS}, c.CONF_MIN_MODULATION: 2350},
-          "advanced": {k: c.DEFAULTS[k] for k in cf.ADVANCED_FIELDS}}
+          "analysis": {k: c.DEFAULTS[k] for k in cf.ANALYSIS_FIELDS},
+          "advanced": {**{k: c.DEFAULTS[k] for k in cf.ADVANCED_FIELDS},
+                       c.CONF_MIN_MODULATION: 2350}}
     flat = cf.flatten({"current_design_set": 45, **ui})
     assert cf.validate(flat) == {}
     n = cf.normalise(flat)
