@@ -168,12 +168,12 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
         _LOGGER.warning("Stooklijnanalyse: leerdata gewist, analyse gebruikt alleen data vanaf nu")
         await self.async_request_refresh()
 
-    async def _update_observations(self, end) -> list[tuple]:
+    async def _update_observations(self, end, curve_info=None) -> list[tuple]:
         """5-minutenstatistieken (laatste 10 dagen) samenvatten per uur en blijvend bewaren."""
         o = self.opts
         learn_data = await self._load_learn()
         ids = {k: o.get(k) for k in (CONF_OUTDOOR, CONF_ROOM, CONF_SUPPLY, CONF_ELEC_POWER,
-                                     CONF_RETURN, CONF_HEAT_POWER)}
+                                     CONF_RETURN, CONF_HEAT_POWER, CONF_TARGET)}
         store = learn_data.setdefault("obs", {})
         if ids[CONF_ELEC_POWER] and ids[CONF_OUTDOOR]:
             begin = end - timedelta(days=10)
@@ -197,11 +197,33 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
             rows = [(ts, c.get(CONF_OUTDOOR), c.get(CONF_ROOM), c.get(CONF_SUPPLY),
                      None if c.get(CONF_ELEC_POWER) is None else c[CONF_ELEC_POWER] * fe,
                      c.get(CONF_RETURN),
-                     None if c.get(CONF_HEAT_POWER) is None else c[CONF_HEAT_POWER] * fh)
+                     None if c.get(CONF_HEAT_POWER) is None else c[CONF_HEAT_POWER] * fh,
+                     c.get(CONF_TARGET))
                     for ts, c in cols.items()]
             new_obs = learn.hourly_obs(rows, float(o[CONF_MIN_RUN_ELEC]))
+            # Andere bronsensor (bijv. andere buitenvoeler): oude waarnemingen passen niet meer.
+            # Wissen en opnieuw opbouwen uit de 5-minutendata van de laatste 10 dagen.
+            fp = "|".join(f"{k}={ids[k] or ''}" for k in sorted(ids))
+            if learn_data.get("sources") != fp:
+                if store and learn_data.get("sources"):
+                    _LOGGER.warning("Stooklijnanalyse: bronsensoren gewijzigd; leerdata opnieuw opgebouwd")
+                store.clear()
+                learn_data["sources"] = fp
+            from .live import _piecewise
+            cur_pts = {k: (curve_info or {}).get(k) for k in ("s1", "s2")}
             for ob in new_obs[:-1]:  # laatste uur kan onvolledig zijn
-                store[str(int(ob[0]))] = list(ob)
+                ob = list(ob)
+                key = str(int(ob[0]))
+                old = store.get(key)
+                if ob[7] is None:
+                    # stooklijn die bij dit uur hoort: eerder vastgelegd, anders de huidige, maar
+                    # alleen voor recente uren (< 7 uur; de analyse draait elke 6 uur en direct na een
+                    # stooklijnwijziging). Ouder en onbekend: leeg laten, dan wordt niets weggefilterd.
+                    prev = old[7] if old and len(old) > 7 else None
+                    recent = ob[0] >= end.timestamp() - 7 * 3600
+                    now = _piecewise(cur_pts, ob[1]) if all(cur_pts.values()) and recent else None
+                    ob[7] = prev if prev is not None else (None if old else now)
+                store[key] = ob
             cutoff = end.timestamp() - 400 * 86400
             for k in [k for k in store if int(k) < cutoff]:
                 del store[k]
@@ -337,7 +359,7 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
         t1 = time.monotonic()
         result = await self.hass.async_add_executor_job(analyse, ana, cfg, chart)
         cfg.curve_limits = self._curve_limits(curve_info)
-        obs = await self._update_observations(end)
+        obs = await self._update_observations(end, curve_info)
         result = await self.hass.async_add_executor_job(learn.refine, result, cfg, ana, obs)
         result["data_since"] = (dt_util.as_local(since_dt).isoformat(timespec="minutes")
                                if since_dt else None)
@@ -354,6 +376,16 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
                 "Geen statistieken voor: " + ", ".join(missing)
                 + " (state_class ontbreekt of sensor is nieuw).")
         result["last_run"] = dt_util.now().isoformat(timespec="seconds")
+        try:
+            from homeassistant.helpers import entity_registry as er
+            ent = er.async_get(self.hass).async_get(o.get(CONF_OUTDOOR) or "")
+            if ent is not None and ent.platform != "dewarmte":
+                result["messages"].append(
+                    "De buitentemperatuur komt niet van de warmtepomp. DeWarmte rekent de stooklijn op "
+                    "zijn eigen buitenvoeler; wijkt jouw sensor af, dan verschuift het S1/S2-advies. "
+                    "Kies bij voorkeur de buitentemperatuur van DeWarmte.")
+        except Exception:  # noqa: BLE001
+            pass
         _LOGGER.info(
             "Stooklijnanalyse: %d uren gelezen (%d analyse, %d grafiek), %d dagen, %d afgifte-uren, "
             "%s pendeluren/%s aan, huidige lijn=%s (%s/%s), advies: %s (%s), "

@@ -29,6 +29,8 @@ MIN_STABLE_HOURS = 12    # zoveel rustige uren nodig om de modelondergrens te be
 MIN_BAND_HOURS = 6       # zoveel uren in een band om die als 'gemeten' te tellen
 PENDEL_STARTS = 2        # starts in één uur vanaf welke het een pendeluur is
 BAND = 2                 # breedte buitentemperatuurbanden (K)
+DEFROST_MAX = 3          # stroom zonder warmte tot 15 min binnen een run = ontdooien
+NOHEAT_PENDEL = 4        # >= 20 min stroom zonder warmte in een uur = pendelgedrag
 
 
 def _pct(v, q):
@@ -43,45 +45,74 @@ def _band(t: float) -> int:
 
 
 def hourly_obs(rows_5min: list[tuple], min_elec_w: float = 80.0) -> list[tuple]:
-    """5-minutenrijen (ts, t_buiten, t_kamer, aanvoer, elec_w[, retour, warmte_w]) -> per uur
-    (ts, t_buiten, t_kamer, aanvoer_tijdens_draaien, starts, aan_fractie, ontdooi_intervallen).
+    """5-minutenrijen (ts, t_buiten, t_kamer, aanvoer, elec_w[, retour, warmte_w[, doel]]) -> per uur
+    (ts, t_buiten, t_kamer, aanvoer_bij_warmteafgifte, starts, aan_fractie, ontdooi_intervallen,
+     doel_aanvoer, geen_afgifte_intervallen).
 
-    Ontdooien: de pomp draait al minstens 10 minuten en levert ineens geen warmte
-    (warmte <= 0 of aanvoer > 0,3 K onder retour). Opstarten telt daardoor niet als ontdooien.
+    Elk 5-minuteninterval met stroom >= min_elec_w telt als 'aan' (ook zonder warmte).
+    Stroom zonder warmte (warmte <= 0, of aanvoer > 0,3 K onder retour):
+    - kort (<= DEFROST_MAX intervallen) en daarna weer warmte: ontdooien;
+    - langer: geen warmteafgifte. De pomp kan zijn warmte niet kwijt (aanvoer ~ retour) en
+      wacht/pendelt. Telt als aan én als pendelgedrag, niet als ontdooien.
+    'aanvoer' is het gemiddelde over intervallen mét warmteafgifte (zonder warmtesensor: alle
+    aan-intervallen), zodat afkoelend water tijdens stilstand het niet omlaag trekt.
     """
+    rows = sorted(r for r in rows_5min if None not in (r[0], r[1], r[4]))
+
+    def no_heat(r):
+        heat = r[6] if len(r) > 6 else None
+        ret = r[5] if len(r) > 5 else None
+        return ((heat is not None and heat <= 0)
+                or (ret is not None and r[3] is not None and r[3] < ret - 0.3))
+
+    state, i, run = [], 0, 0
+    while i < len(rows):
+        if rows[i][4] < min_elec_w:
+            state.append("off"); run = 0; i += 1
+            continue
+        if not no_heat(rows[i]):
+            state.append("heat"); run += 1; i += 1
+            continue
+        j = i
+        while j < len(rows) and rows[j][4] >= min_elec_w and no_heat(rows[j]):
+            j += 1
+        resumes = j < len(rows) and rows[j][4] >= min_elec_w and not no_heat(rows[j])
+        kind = "defrost" if (run >= 2 and resumes and j - i <= DEFROST_MAX) else "noheat"
+        state.extend([kind] * (j - i))
+        if kind == "noheat":
+            run = 0
+        i = j
+
     hours: dict[int, list] = {}
-    for r in sorted(rows_5min):
-        if None in (r[0], r[1], r[4]):
-            continue
-        hours.setdefault(int(r[0] // 3600 * 3600), []).append(r)
-    out, hist = [], []
+    for r, s in zip(rows, state):
+        hours.setdefault(int(r[0] // 3600 * 3600), []).append((r, s))
+    has_heat_sensor = any(len(r) > 6 and r[6] is not None for r in rows)
+    out, prev = [], "off"
     for h in sorted(hours):
-        rows = hours[h]
-        starts, ons, defrost, sup_on, rooms = 0, 0, 0, [], []
-        for r in rows:
-            _ts, _t_out, room, sup, elec = r[:5]
-            ret = r[5] if len(r) > 5 else None
-            heat = r[6] if len(r) > 6 else None
-            on = elec >= min_elec_w
-            if on and hist and hist[-1] is False:
+        lst = hours[h]
+        starts = ons = defrost = noheat = 0
+        sup_on, tgt, rooms = [], [], []
+        for r, s in lst:
+            if s != "off" and prev == "off":
                 starts += 1
-            if on and len(hist) >= 2 and hist[-1] and hist[-2] and (
-                    (heat is not None and heat <= 0)
-                    or (ret is not None and sup is not None and sup < ret - 0.3)):
-                defrost += 1
-            hist = (hist + [on])[-2:]
-            if on:
+            prev = s
+            if s != "off":
                 ons += 1
-                if sup is not None:
-                    sup_on.append(sup)
-            if room is not None:
-                rooms.append(room)
-        if len(rows) < 9:          # minder dan 3/4 van het uur aan data: overslaan
+                if r[3] is not None and (s == "heat" or not has_heat_sensor):
+                    sup_on.append(r[3])
+            defrost += s == "defrost"
+            noheat += s == "noheat"
+            if len(r) > 7 and r[7] is not None:
+                tgt.append(r[7])
+            if r[2] is not None:
+                rooms.append(r[2])
+        if len(lst) < 9:          # minder dan 3/4 van het uur aan data: overslaan
             continue
-        out.append((h, round(sum(r[1] for r in rows) / len(rows), 2),
+        out.append((h, round(sum(r[1] for r, _ in lst) / len(lst), 2),
                     round(sum(rooms) / len(rooms), 2) if rooms else None,
                     round(sum(sup_on) / len(sup_on), 2) if sup_on else None,
-                    starts, round(ons / len(rows), 3), defrost))
+                    starts, round(ons / len(lst), 3), defrost,
+                    round(sum(tgt) / len(tgt), 2) if tgt else None, noheat))
     return out
 
 
@@ -184,7 +215,8 @@ def fit_exponent(samples, min_running_power: float, default_n: float):
 
 def refine(res: dict, cfg, samples, obs: list[tuple] | None) -> dict:
     """Verfijn een analyse-uitkomst met waarnemingen. Laat res ongewijzigd bij te weinig data."""
-    obs = [o for o in (obs or []) if o[3] is not None or o[5] == 0]
+    noheat = lambda o: o[8] if len(o) > 8 and o[8] else 0
+    obs = [o for o in (obs or []) if o[3] is not None or o[5] == 0 or noheat(o)]
     res["learn_hours"] = len(obs)
     np_ = res.get("need_params")
     if res.get("status") != "ok" or not np_:
@@ -204,17 +236,21 @@ def refine(res: dict, cfg, samples, obs: list[tuple] | None) -> dict:
     # 2. ondergrens
     p_min = res.get("min_modulation_w")
     model_floor = (room + (p_min / K) ** (1 / n) + c * p_min / 2 + margin) if p_min else None
-    heating = [o for o in obs if o[5] > 0 and o[3] is not None]
-    pendel = [o for o in heating if o[4] >= PENDEL_STARTS]
-    stable = [o for o in heating if o[4] <= 1 and o[5] >= 0.5]
+    heating = [o for o in obs if o[5] > 0]
+    pendel = [o for o in heating if o[4] >= PENDEL_STARTS or noheat(o) >= NOHEAT_PENDEL]
+    stable = [o for o in heating if o[4] <= 1 and o[5] >= 0.5 and not noheat(o)
+              and o[3] is not None]
+    res["noheat_hours"] = sum(1 for o in heating if noheat(o) >= NOHEAT_PENDEL)
     # Ontdooien en de 2 uur erna: kamer kan koud zijn zonder dat de stooklijn te laag is.
     defrost_ts = [o[0] for o in heating if len(o) > 6 and o[6]]
     disturbed = {t + d for t in defrost_ts for d in (0, 3600, 7200)}
     res["defrost_hours"] = len(defrost_ts)
     floor, f_src = model_floor, "model (minimale modulatie)"
     if len(pendel) >= MIN_PENDEL_HOURS:
-        floor = _pct([o[3] for o in pendel], 0.9) + 0.5
-        f_src = f"gemeten ({len(pendel)} pendeluren)"
+        sup_p = [o[3] for o in pendel if o[3] is not None]
+        if sup_p:  # pendeluren met aanvoer; alleen stroom zonder warmte -> model blijft
+            floor = _pct(sup_p, 0.9) + 0.5
+            f_src = f"gemeten ({len(pendel)} pendeluren)"
     elif len(stable) >= MIN_STABLE_HOURS:
         low_ok = _pct([o[3] for o in stable], 0.1)
         if floor is None or low_ok < floor:
@@ -227,16 +263,26 @@ def refine(res: dict, cfg, samples, obs: list[tuple] | None) -> dict:
     for o in heating:
         by_band.setdefault(_band(o[1]), []).append(o)
     band_info = {}
-    dw = _dw_line(res)
+    by_ts = {getattr(s, "ts", None): s for s in samples if getattr(s, "ts", None) is not None}
+
+    def target_at(o):
+        """Stooklijn-aanvoer die in dat uur gold: opgeslagen bij het uur, of doelsensor."""
+        if len(o) > 7 and o[7] is not None:
+            return o[7]
+        s = by_ts.get(o[0])
+        return getattr(s, "target", None) if s is not None else None
+
     not_reached = 0
     for b, lst in by_band.items():
-        full = [o for o in lst if o[5] >= 0.9 and o[2] is not None and o[0] not in disturbed]
+        full = [o for o in lst if o[5] >= 0.9 and o[2] is not None and o[0] not in disturbed
+                and o[3] is not None and not noheat(o)]
         ok = [o[3] for o in full if o[2] >= room - 0.3 and o[4] <= 1]
         # koud, maar de pomp haalde de ingestelde lijn niet: capaciteit/ontdooien, geen bewijs
-        cold = [o[3] for o in full if o[2] < room - 0.5
-                and (dw is None or o[3] >= dw(o[1]) - 1.0)]
-        not_reached += sum(1 for o in full if o[2] < room - 0.5
-                           and dw is not None and o[3] < dw(o[1]) - 1.0)
+        # koud, maar de pomp haalde de stooklijn van dat moment niet: capaciteit, geen bewijs.
+        # Onbekende stooklijn: niet wegfilteren. Pendeluren tellen niet (net als bij 'ok').
+        cold_h = [o for o in full if o[2] < room - 0.5 and o[4] <= 1]
+        cold = [o[3] for o in cold_h if target_at(o) is None or o[3] >= target_at(o) - 1.0]
+        not_reached += len(cold_h) - len(cold)
         band_info[b] = {"uren": len(lst),
                         "max": _pct(ok, 0.25) if len(ok) >= MIN_BAND_HOURS else None,
                         "min": _pct(cold, 0.75) + 0.5 if len(cold) >= 4 else None}
@@ -315,11 +361,14 @@ def refine(res: dict, cfg, samples, obs: list[tuple] | None) -> dict:
         msgs.append(f"S1 ({td:.0f} °C) is doorgetrokken: er zijn nog geen metingen bij die "
                     f"buitentemperatuur" + (f" (koudste gemeten band {measured[0]} °C)" if measured else "")
                     + ". Neem S1 voorzichtig over.")
+    if res["noheat_hours"]:
+        msgs.append(f"{res['noheat_hours']} uur met stroomverbruik zonder warmteafgifte (aanvoer ≈ retour): "
+                    f"geteld als pendelgedrag, niet als benodigde aanvoer.")
     if defrost_ts:
         msgs.append(f"{len(defrost_ts)} uur met ontdooien (en de 2 uur erna) niet gebruikt om de "
                     f"benodigde aanvoer te bepalen.")
     if not_reached:
-        msgs.append(f"{not_reached} uur waarin de kamer te koud werd terwijl de pomp de ingestelde "
+        msgs.append(f"{not_reached} uur waarin de kamer te koud werd terwijl de pomp de toen ingestelde "
                     f"stooklijn niet haalde (capaciteit of ontdooien): niet gebruikt om de stooklijn "
                     f"te verhogen.")
     if floor is not None:
