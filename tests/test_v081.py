@@ -43,6 +43,6 @@ def test_export_markdown_link():
          "geldig_tot": "18:12"}
     env.globals.update(state_attr=lambda ent, a: e if a == "last_export" else None)
     out = env.from_string(card["content"]).render()
-    assert "[export_20261231_1712.json downloaden](/api/x?authSig=abc)" in out and "18:12" in out
+    assert '<a href="/api/x?authSig=abc" target="_blank"' in out and "18:12" in out
     env.globals.update(state_attr=lambda ent, a: {**e, "url": None} if a == "last_export" else None)
     assert "`/config/x`" in env.from_string(card["content"]).render()

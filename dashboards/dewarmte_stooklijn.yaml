@@ -388,7 +388,7 @@ views:
           De export bevat je meetdata, de instellingen (zonder wachtwoorden) en het laatste resultaat.
           {% if e and e.url %}
 
-          **Laatste export:** [{{ e.bestand }} downloaden]({{ e.url }}) (link geldig tot {{ e.geldig_tot }}).
+          **Laatste export:** <a href="{{ e.url }}" target="_blank" rel="noopener">{{ e.bestand }} downloaden</a> (link geldig tot {{ e.geldig_tot }}; opent in een nieuw tabblad).
           {% elif e %}
 
           **Laatste export:** `{{ e.pad }}` (ophalen via Samba of SSH).

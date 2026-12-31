@@ -66,7 +66,9 @@ def _register_view(hass, folder: Path) -> None:
                 return web.Response(status=404)
             path = folder / name
             if not path.is_file():
+                _LOGGER.warning("Export-download: %s niet gevonden", name)
                 return web.Response(status=404)
+            _LOGGER.info("Export-download: %s", name)
             return web.FileResponse(path, headers={
                 "Content-Disposition": f'attachment; filename="{name}"'})
 
@@ -101,7 +103,8 @@ async def async_export(hass, coordinator) -> dict:
                                  "attributes": {k: st.attributes.get(k) for k in ("min", "max", "step",
                                                                                    "unit_of_measurement")}}
     learn = await coordinator._load_learn() if hasattr(coordinator, "_load_learn") else None
-    manifest = json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))
+    manifest = await hass.async_add_executor_job(
+        lambda: json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8")))
     data = {
         "format": "stooklijn_export/2",
         "created": dt_util.now().isoformat(timespec="seconds"),
@@ -145,7 +148,8 @@ async def async_export(hass, coordinator) -> dict:
     try:
         from homeassistant.components import persistent_notification
         msg = (f"Export opgeslagen als `{path}` ({size / 1e6:.1f} MB).\n\n"
-               + (f"[Download het bestand]({url}) (link geldig tot {until}).\n\n" if url else "")
+               + (f'<a href="{url}" target="_blank" rel="noopener">Download het bestand</a> '
+                  f"(link geldig tot {until}; opent in een nieuw tabblad).\n\n" if url else "")
                + "Ook op te halen via Samba of SSH. Het bestand bevat je meetdata, de instellingen "
                  "(zonder wachtwoorden) en het laatste analyseresultaat.")
         persistent_notification.async_create(hass, msg, title="Stooklijnanalyse: export klaar",

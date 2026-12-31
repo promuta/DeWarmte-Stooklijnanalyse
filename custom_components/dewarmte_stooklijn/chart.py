@@ -40,7 +40,7 @@ def render_svg(res: dict, design: float, foot: float) -> str:
     adv = (res.get("advice_supply_design"), res.get("advice_supply_foot"))
     floor = res.get("supply_floor")
 
-    items = [("line", C_CUR, "Huidige stooklijn"), ("line", C_ADV, "Advies"),
+    items = [("line", C_CUR, "Huidige stooklijn (DeWarmte)"), ("line", C_ADV, "Advies S1/S2"),
              ("dash", C_NEED, "Benodigd + marge"), ("dash", C_FLOOR, "Ondergrens anti-pendel"),
              ("dot", C_RUN, "Aanvoer continue uren"),
              ("fill", "#6b7280", "Dag in berekening"), ("ring", "#6b7280", "Dag niet in berekening")]
@@ -120,8 +120,35 @@ def render_svg(res: dict, design: float, foot: float) -> str:
         for t, v in ((design, vd), (foot, vf)):
             a(f'<circle cx="{X(t):.1f}" cy="{Y(v):.1f}" r="4.5" fill="{color}" stroke="#fff"/>')
 
-    line(cur, C_CUR, 3)
-    line(adv, C_ADV, 3)
+    def piece(points, color, width, dy):
+        """DeWarmte-lijn: schuin tussen S1 en S2, vlak daarbuiten. -> True als getekend."""
+        try:
+            (p1, v1), (p2, v2) = (points or {})["s1"], (points or {})["s2"]
+            p1, v1, p2, v2 = float(p1), float(v1), float(p2), float(v2)
+        except (KeyError, TypeError, ValueError):
+            return False
+        if p1 == p2:
+            return False
+        if p1 > p2:
+            p1, v1, p2, v2 = p2, v2, p1, v1
+        xs_ = [x0, max(x0, min(x1, p1)), max(x0, min(x1, p2)), x1]
+        at = lambda t: v1 if t <= p1 else v2 if t >= p2 else v1 + (v2 - v1) * (t - p1) / (p2 - p1)
+        pts_ = " ".join(f"{X(t):.1f},{Y(at(t)):.1f}" for t in xs_)
+        a(f'<polyline points="{pts_}" fill="none" stroke="{color}" stroke-width="{width}"/>')
+        for n_, t, v in (("S1", p1, v1), ("S2", p2, v2)):
+            if x0 <= t <= x1:
+                a(f'<circle cx="{X(t):.1f}" cy="{Y(v):.1f}" r="4.5" fill="{color}" stroke="#fff"/>')
+                a(f'<text x="{X(t) + (8 if n_ == "S1" else -8):.1f}" y="{Y(v) + dy:.1f}" '
+                  f'text-anchor="{"start" if n_ == "S1" else "end"}" fill="{color}" font-weight="bold">'
+                  f'{n_} {_fmt(v)}</text>')
+        return True
+
+    cur_piece = piece(res.get("dewarmte_curve"), C_CUR, 3, -10)
+    adv_piece = piece(res.get("recommended_curve"), C_ADV, 3, 18)
+    if not cur_piece:
+        line(cur, C_CUR, 3)
+    if not adv_piece:
+        line(adv, C_ADV, 3)
     for dp in sorted(days, key=lambda d: d.get("in_berekening", True)):
         col = MONTHS.get(_month(dp.get("datum")), ("", "#2563eb"))[1]
         inb = dp.get("in_berekening", True)
@@ -132,7 +159,8 @@ def render_svg(res: dict, design: float, foot: float) -> str:
           f'</title></circle>')
     a("</g>")
 
-    for vals, color, dy in ((cur, C_CUR, -10), (adv, C_ADV, 18)):
+    for vals, color, dy in [x for x, done in (((cur, C_CUR, -10), cur_piece),
+                                               ((adv, C_ADV, 18), adv_piece)) if not done]:
         if None in vals:
             continue
         for t, v, anchor, dx in ((design, vals[0], "start", 8), (foot, vals[1], "end", -8)):
