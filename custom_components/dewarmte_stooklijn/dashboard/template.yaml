@@ -44,16 +44,36 @@ views:
             name: Warmtevraag huis (gemiddeld bij huidige buitentemp.)
       - type: horizontal-stack
         cards:
-          - type: gauge
-            entity: @@cop_now@@
-            name: COP
-            min: 0
-            max: 7
-            needle: true
-            severity:
-              green: 3.5
-              yellow: 2.5
-              red: 0
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: @@cop_now@@
+                state_not: unknown
+              - condition: state
+                entity: @@cop_now@@
+                state_not: unavailable
+            card:
+              type: gauge
+              entity: @@cop_now@@
+              name: COP
+              min: 0
+              max: 7
+              needle: true
+              severity:
+                green: 3.5
+                yellow: 2.5
+                red: 0
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: @@cop_now@@
+                state: unknown
+            card:
+              type: markdown
+              content: |-
+                **COP**
+
+                Niet beschikbaar: de pomp draait niet.
           - type: gauge
             entity: @@heat_power_now@@
             name: Warmte
@@ -143,22 +163,20 @@ views:
         title: Instellen in de DeWarmte-app
         content: |
           {% set s = '@@status@@' %}
-          {% set td = state_attr(s, 'design_temp') %}
-          {% set tf = state_attr(s, 'foot_temp') %}
-          {% set ad = states('@@advice_design@@') %}
-          {% set af = states('@@advice_foot@@') %}
-          {% set cd = states('@@current_design@@') %}
-          {% set cf = states('@@current_foot@@') %}
-          {% if is_number(ad) and is_number(af) and is_number(td) and is_number(tf) %}
-          {% set rows = [['S1', td | float, ad | float, cd], ['S2', tf | float, af | float, cf]] %}
-          | Stooklijn | Buiten | Advies aanvoer | Nu (DeWarmte) | Wijziging |
-          |:--|--:|--:|--:|--:|
-          {% for n, t, a, c in rows -%}
-          | **{{ n }}** | {{ t | round(0) | int }} °C | **{{ ('%.1f' | format(a)) | replace('.', ',') }} °C** | {{ (('%.1f' | format(c | float)) | replace('.', ',') ~ ' °C') if is_number(c) else '–' }} | {{ (('%+.1f' | format(a - c | float)) | replace('.', ',') ~ ' °C') if is_number(c) else '–' }} |
+          {% set r = state_attr(s, 'recommended_curve') %}
+          {% set c = state_attr(s, 'dewarmte_curve') or {} %}
+          {% if r and r.s1 and r.s2 %}
+          ### {{ states('@@setting@@') }}
+
+          | Punt | Buiten | Aanvoer | Nu in de app |
+          |:--|--:|--:|--:|
+          {% for n in ['s1', 's2'] -%}
+          {% set p = r[n] %}{% set q = c.get(n) %}| **{{ n | upper }}** | **{{ '%.0f' | format(p[0]) }} °C** | **{{ ('%.1f' | format(p[1])) | replace('.', ',') }} °C** | {% if q and q[0] is number and q[1] is number %}{{ '%.0f' | format(q[0]) }} °C · {{ ('%.1f' | format(q[1])) | replace('.', ',') }} °C{% else %}–{% endif %} |
           {% endfor %}
 
-          Vul in de DeWarmte-app bij **S1** en **S2** de buiten- en aanvoertemperatuur uit deze tabel in.
-          *Nu (DeWarmte)* is je huidige stooklijn op dezelfde buitentemperaturen.
+          Vul in de DeWarmte-app bij **S1** en **S2** de buiten- en aanvoertemperatuur in. Tussen S1 en S2 volgt de pomp de lijn; daarbuiten houdt hij de aanvoer vast.
+          - **S1 ({{ '%.0f' | format(r.s1[0]) }} °C):** {{ r.s1_reden }}.
+          - **S2 ({{ '%.0f' | format(r.s2[0]) }} °C):** {{ r.s2_reden }}.
           {% set mr = state_attr(s, 'measured_range') %}
           {% if mr and state_attr(s, 's1_extrapolated') %}
 
@@ -177,9 +195,9 @@ views:
         show_header_toggle: false
         entities:
           - entity: @@advice_design@@
-            name: Advies bij ontwerptemp
+            name: Advieslijn bij ontwerptemp (diagnose)
           - entity: @@advice_foot@@
-            name: Advies bij voetpunt
+            name: Advieslijn bij voetpunt (diagnose)
           - entity: @@current_design@@
             name: Ingesteld bij ontwerptemp
           - entity: @@current_foot@@
@@ -353,6 +371,28 @@ views:
                   Alle geleerde data wissen? Doe dit alleen na een fysieke wijziging
                   (radiatoren, isolatie, andere pomp), niet na een stooklijnwijziging.
                   Het advies is daarna weer onvoldoende totdat er 7 dagen nieuwe data zijn.
+          - type: button
+            entity: @@export@@
+            name: Exporteer data
+            action_name: Exporteer
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: @@export@@
+      - type: markdown
+        title: Export voor analyse
+        content: |
+          {% set e = state_attr('@@status@@', 'last_export') %}
+          Krijg je een vreemd advies? Druk op **Exporteer data** en stuur het bestand mee met je vraag.
+          De export bevat je meetdata, de instellingen (zonder wachtwoorden) en het laatste resultaat.
+          {% if e and e.url %}
+
+          **Laatste export:** [{{ e.bestand }} downloaden]({{ e.url }}) (link geldig tot {{ e.geldig_tot }}).
+          {% elif e %}
+
+          **Laatste export:** `{{ e.pad }}` (ophalen via Samba of SSH).
+          {% endif %}
   - title: Uitleg
     path: uitleg
     icon: mdi:help-circle-outline
@@ -373,6 +413,8 @@ views:
           | Begrip | Betekenis |
           |:--|:--|
           | **Stooklijn** | Welke aanvoertemperatuur de pomp maakt bij welke buitentemperatuur. Hoe kouder, hoe warmer het water. |
+          | **Vlak buiten S1/S2** | DeWarmte volgt de lijn tussen S1 en S2; kouder dan S1 en warmer dan S2 blijft de aanvoer gelijk. Daarom ligt S2 waar de lijn de ondergrens tegen pendelen bereikt. |
+          | **Ontdooien** | De buitenunit haalt ijs van de verdamper en levert dan even geen warmte. Die uren (en de 2 uur erna) tellen niet mee om de benodigde aanvoer te bepalen. |
           | **S1 / S2** | De twee punten van de stooklijn in de DeWarmte-app: S1 bij koud weer (standaard −10 °C), S2 bij zacht weer (standaard +15 °C). |
           | **Ontwerptemperatuur (S1)** | De koudste buitentemperatuur waarvoor het advies genoeg warmte moet leveren. |
           | **Voetpunt (S2)** | Tweede punt waarop de lijn wordt uitgedrukt; verandert de lijn niet. |

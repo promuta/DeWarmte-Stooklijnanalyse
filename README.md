@@ -418,6 +418,23 @@ Het fysische model (stap 2–5) is de basis; waar metingen zijn, gaan die voor.
   gebruiken. Gebruik dit na een fysieke wijziging (radiatoren, isolatie, andere pomp), niet na een
   stooklijnwijziging: metingen bij een andere stooklijn blijven gewoon bruikbaar.
 
+### 8c. S1 en S2 voor DeWarmte (vanaf 0.8.0)
+DeWarmte volgt de stooklijn alleen **tussen** S1 en S2. Kouder dan S1 en warmer dan S2 blijft de
+aanvoer gelijk aan die van het punt. De integratie kiest de punten op de advieslijn:
+- **S1** = ontwerptemperatuur (standaard −10 °C). Wil je dat de lijn bij nog kouder weer doorloopt,
+  zet de ontwerptemperatuur lager.
+- **S2** = de buitentemperatuur waar de advieslijn de ondergrens tegen pendelen bereikt. Daarboven
+  blijft de aanvoer op de ondergrens: de pomp kan zijn minimale vermogen kwijt en maakt lange
+  runs in plaats van kort aan/uit. Bereikt de lijn de ondergrens pas boven de stookgrens, dan
+  ligt S2 op de stookgrens.
+- Buitentemperaturen worden naar de koude kant afgerond en aanvoertemperaturen naar boven, op de
+  stapgrootte van de DeWarmte-entiteiten, zodat de ingestelde lijn nergens onder het advies komt.
+
+**Ontdooien.** Uren waarin de pomp draait maar geen warmte levert (warmte ≤ 0 of aanvoer onder
+retour) en de 2 uur erna tellen niet mee om de benodigde aanvoer per buitentemperatuur te bepalen:
+een koude kamer na ontdooien zegt niets over de stooklijn. Het warmteverlies gebruikt de gemeten
+kamertemperatuur per dag en blijft daardoor kloppen, ook als de kamer afkoelt.
+
 ### 9. Grafiek
 - **Dagpunten**: per dag de benodigde aanvoer volgens formule 4 met het *gemeten* dagvermogen
   (zonder marge), gekleurd per maand; gevuld = in de berekening, open = alleen in de grafiekperiode.
@@ -465,6 +482,7 @@ aan/uit-thermostaat.
 |---|---|
 | Geen **Stooklijnanalyse** in de zijbalk | Home Assistant volledig herstarten, browser verversen (Ctrl+F5) en het logboek controleren (zie hieronder) |
 | Logmelding *er bestaat al een dashboard op /dewarmte-stooklijn* | Je hebt zelf een dashboard op dat pad; geef dat een ander pad |
+| Vreemd advies | Druk op **Exporteer data** (tab *Status*), download het bestand via de link en voeg het toe aan je vraag of issue. Het bevat geen wachtwoorden |
 | Status *onvoldoende data* | Zie attribuut `messages` van *Analysestatus*; meestal te weinig dagen |
 | *Geen statistieken voor …* | Sensor mist `state_class`; zie *Ontwikkelhulpmiddelen → Statistieken* |
 | Huidige lijn klopt niet | Controleer de koppeling (tab *Status*) en de sectie *Ingestelde stooklijn* |

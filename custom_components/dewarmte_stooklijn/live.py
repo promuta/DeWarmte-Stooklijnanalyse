@@ -21,6 +21,20 @@ def _line(data: dict, kd: str, kf: str, design: float, foot: float, t: float | N
     return vd + (vf - vd) * (t - design) / (foot - design)
 
 
+def _piecewise(points: dict, t: float | None):
+    """DeWarmte-stooklijn: lijn tussen S1 en S2, daarbuiten vast."""
+    try:
+        (x1, y1), (x2, y2) = points["s1"], points["s2"]
+    except (KeyError, TypeError, ValueError):
+        return None
+    if t is None or None in (x1, y1, x2, y2) or x1 == x2:
+        return None
+    if x1 > x2:
+        (x1, y1), (x2, y2) = (x2, y2), (x1, y1)
+    t = min(x2, max(x1, t))
+    return y1 + (y2 - y1) * (t - x1) / (x2 - x1)
+
+
 def compute(lv: dict, data: dict | None, opts: dict) -> dict:
     data = data or {}
     design, foot = float(opts.get("design_temp", -10)), float(opts.get("foot_temp", 15))
@@ -36,8 +50,14 @@ def compute(lv: dict, data: dict | None, opts: dict) -> dict:
         r["delta_t_now"] = round(sup - ret, 2)
     if heat is not None and elec is not None and elec >= min_elec and heat >= 0:
         r["cop_now"] = round(heat / elec, 2)
-    cur = _line(data, "current_supply_design", "current_supply_foot", design, foot, out)
-    adv = _line(data, "advice_supply_design", "advice_supply_foot", design, foot, out)
+    cur = None
+    if str(data.get("current_curve_source") or "").startswith("DeWarmte-stooklijn"):
+        cur = _piecewise(data.get("dewarmte_curve") or {}, out)
+    if cur is None:
+        cur = _line(data, "current_supply_design", "current_supply_foot", design, foot, out)
+    adv = _piecewise(data.get("recommended_curve") or {}, out)
+    if adv is None:
+        adv = _line(data, "advice_supply_design", "advice_supply_foot", design, foot, out)
     r["curve_target_now"] = None if cur is None else round(cur, 1)
     r["advice_target_now"] = None if adv is None else round(max(lo, min(hi, adv)), 1)
     r["need_target_now"] = need_supply(data.get("need_params"), out)

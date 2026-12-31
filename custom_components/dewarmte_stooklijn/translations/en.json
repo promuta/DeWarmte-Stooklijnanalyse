@@ -117,15 +117,13 @@
               "advice_mode": "Advice mode",
               "target_room_temp": "Desired room temperature",
               "design_temp": "Design outdoor temperature (S1)",
-              "foot_temp": "Foot point outdoor temperature (S2)",
               "heat_pump_model": "Heat pump model",
               "emitter_type": "Heat emitters"
             },
             "data_description": {
               "advice_mode": "Efficient: advice line follows the required supply temperature (lowest temperature, shorter cycles in mild weather). Fewer starts: line stays above the anti-cycling floor over the whole range.",
               "target_room_temp": "0 = median of the measured room temperature.",
-              "design_temp": "Coldest outdoor temperature the advice must cover; also the S1 point in the DeWarmte app. Default -10 °C.",
-              "foot_temp": "The S2 point at which the line is expressed; does not affect the line itself. Default +15 °C.",
+              "design_temp": "Coldest outdoor temperature the heating curve must cover; also the advised S1 point. Below S1 DeWarmte keeps the supply constant. Default -10 °C.",
               "heat_pump_model": "Sets the default minimum modulation (Pomp MP 2350 W, Pomp AO 1400 W). Automatic = detected from the DeWarmte entities.",
               "emitter_type": "Sets the starting value of the emitter exponent. It is refined from your data within ±0.15 of this value. Choose mixed for radiators and floor heating combined."
             }
@@ -149,7 +147,8 @@
               "min_supply": "Minimum advised supply",
               "max_supply": "Maximum advised supply",
               "days": "Analysis period",
-              "chart_days": "Chart period"
+              "chart_days": "Chart period",
+              "foot_temp": "Foot point outdoor temperature (S2)"
             },
             "data_description": {
               "modulation_percentile": "Only when minimum modulation = 0. Lower = more conservative (default 10).",
@@ -168,7 +167,8 @@
               "min_supply": "Advice never goes below this value.",
               "max_supply": "Advice never goes above this value.",
               "days": "Days of history used to calculate the advice.",
-              "chart_days": "Period of the points in the heating curve chart. 0 = current heating season from 1 September."
+              "chart_days": "Period of the points in the heating curve chart. 0 = current heating season from 1 September.",
+              "foot_temp": "Only for the 'advised supply at foot point' sensors. The advised S2 point is calculated: where the line reaches the anti-cycling floor."
             }
           }
         }

@@ -73,9 +73,9 @@ ANALYSIS_FIELDS = {
     CONF_EMITTER: lambda: _select(EMITTERS, "emitter"),
     CONF_TARGET_ROOM: lambda: _num(0, 25, 0.1, "°C"),
     CONF_DESIGN_TEMP: lambda: _num(-25, 0, 1, "°C"),
-    CONF_FOOT_TEMP: lambda: _num(5, 20, 1, "°C"),
 }
 ADVANCED_FIELDS = {
+    CONF_FOOT_TEMP: lambda: _num(5, 20, 1, "°C"),
     CONF_MIN_MODULATION: lambda: _num(0, 20000, 50, "W"),
     CONF_MARGIN: lambda: _num(0, 5, 0.5, "K"),
     CONF_MIN_SUPPLY: lambda: _num(15, 40, 0.5, "°C"),

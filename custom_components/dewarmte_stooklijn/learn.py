@@ -43,21 +43,33 @@ def _band(t: float) -> int:
 
 
 def hourly_obs(rows_5min: list[tuple], min_elec_w: float = 80.0) -> list[tuple]:
-    """5-minutenrijen (ts, t_buiten, t_kamer, aanvoer, elec_w) -> waarnemingen per uur."""
+    """5-minutenrijen (ts, t_buiten, t_kamer, aanvoer, elec_w[, retour, warmte_w]) -> per uur
+    (ts, t_buiten, t_kamer, aanvoer_tijdens_draaien, starts, aan_fractie, ontdooi_intervallen).
+
+    Ontdooien: de pomp draait al minstens 10 minuten en levert ineens geen warmte
+    (warmte <= 0 of aanvoer > 0,3 K onder retour). Opstarten telt daardoor niet als ontdooien.
+    """
     hours: dict[int, list] = {}
     for r in sorted(rows_5min):
         if None in (r[0], r[1], r[4]):
             continue
         hours.setdefault(int(r[0] // 3600 * 3600), []).append(r)
-    out, prev_on = [], None
+    out, hist = [], []
     for h in sorted(hours):
         rows = hours[h]
-        starts, ons, sup_on, rooms = 0, 0, [], []
-        for ts, t_out, room, sup, elec in rows:
+        starts, ons, defrost, sup_on, rooms = 0, 0, 0, [], []
+        for r in rows:
+            _ts, _t_out, room, sup, elec = r[:5]
+            ret = r[5] if len(r) > 5 else None
+            heat = r[6] if len(r) > 6 else None
             on = elec >= min_elec_w
-            if on and prev_on is False:
+            if on and hist and hist[-1] is False:
                 starts += 1
-            prev_on = on
+            if on and len(hist) >= 2 and hist[-1] and hist[-2] and (
+                    (heat is not None and heat <= 0)
+                    or (ret is not None and sup is not None and sup < ret - 0.3)):
+                defrost += 1
+            hist = (hist + [on])[-2:]
             if on:
                 ons += 1
                 if sup is not None:
@@ -69,8 +81,59 @@ def hourly_obs(rows_5min: list[tuple], min_elec_w: float = 80.0) -> list[tuple]:
         out.append((h, round(sum(r[1] for r in rows) / len(rows), 2),
                     round(sum(rooms) / len(rooms), 2) if rooms else None,
                     round(sum(sup_on) / len(sup_on), 2) if sup_on else None,
-                    starts, round(ons / len(rows), 3)))
+                    starts, round(ons / len(rows), 3), defrost))
     return out
+
+
+def recommend_curve(a: float, b: float, design: float, tb: float, floor: float | None,
+                    min_supply: float, max_supply: float, limits: dict | None = None) -> dict:
+    """S1/S2 voor DeWarmte bij advieslijn L(t) = a + b*t.
+
+    DeWarmte volgt de lijn tussen S1 en S2 en houdt daarbuiten de aanvoer vast.
+    - S1 = ontwerptemperatuur (onder S1 blijft de aanvoer gelijk). Raakt de lijn daar de
+      maximale aanvoer, dan schuift S1 warmer.
+    - S2 = waar de lijn de ondergrens tegen pendelen bereikt: daarboven blijft de aanvoer op de
+      ondergrens in plaats van eronder te zakken. Zonder ondergrens, of als de lijn de ondergrens
+      pas boven de stookgrens bereikt: de stookgrens.
+    Buitentemperaturen worden naar de koude kant afgerond, aanvoer naar boven, zodat de
+    DeWarmte-lijn nergens onder de advieslijn komt.
+    """
+    lim = limits or {}
+    so = float(lim.get("out_step") or 1.0)
+    ss = float(lim.get("sup_step") or 0.5)
+    s1_min = lim.get("s1_out_min")
+    s2_max = lim.get("s2_out_max")
+    s2_max = 20.0 if s2_max is None else float(s2_max)
+    line = lambda t: a + b * t
+    down = lambda x: math.floor(x / so + 1e-6) * so
+    up_t = lambda x: math.ceil(x / so - 1e-6) * so
+    up_s = lambda x: math.ceil((x - 0.05) / ss) * ss
+
+    s1, r1 = down(design), "ontwerptemperatuur: koudste temperatuur waarvoor de lijn moet volstaan"
+    if s1_min is not None:
+        s1 = max(s1, up_t(float(s1_min)))
+    if b < 0 and line(s1) > max_supply:
+        s1 = up_t((max_supply - a) / b)
+        r1 = f"hier bereikt de lijn de maximale aanvoer ({max_supply:.0f} °C)"
+
+    target = max(floor, min_supply) if floor is not None else None
+    if target is not None and b < 0 and (target - a) / b < min(tb, s2_max):
+        t2 = (target - a) / b
+        r2 = (f"hier bereikt de lijn de ondergrens tegen pendelen ({target:.1f} °C); "
+              f"daarboven blijft de aanvoer op die waarde")
+    elif tb < s2_max:
+        t2, r2 = tb, "stookgrens: daarboven is geen verwarming nodig"
+    else:
+        t2, r2 = s2_max, "hoogst instelbare buitentemperatuur voor S2"
+    s2 = down(t2)
+    if s2 <= s1:
+        s2 = s1 + so
+        r2 = "de lijn ligt overal rond de ondergrens: praktisch een vaste aanvoer"
+    sup2 = up_s(line(s2))
+    if target is not None and sup2 < target:
+        sup2 = up_s(target)
+    sup1 = max(sup2, min(up_s(line(s1)), max_supply))
+    return {"s1": [s1, round(sup1, 2)], "s2": [s2, round(sup2, 2)], "s1_reden": r1, "s2_reden": r2}
 
 
 def fit_exponent(samples, min_running_power: float, default_n: float):
@@ -128,6 +191,10 @@ def refine(res: dict, cfg, samples, obs: list[tuple] | None) -> dict:
     heating = [o for o in obs if o[5] > 0 and o[3] is not None]
     pendel = [o for o in heating if o[4] >= PENDEL_STARTS]
     stable = [o for o in heating if o[4] <= 1 and o[5] >= 0.5]
+    # Ontdooien en de 2 uur erna: kamer kan koud zijn zonder dat de stooklijn te laag is.
+    defrost_ts = [o[0] for o in heating if len(o) > 6 and o[6]]
+    disturbed = {t + d for t in defrost_ts for d in (0, 3600, 7200)}
+    res["defrost_hours"] = len(defrost_ts)
     floor, f_src = model_floor, "model (minimale modulatie)"
     if len(pendel) >= MIN_PENDEL_HOURS:
         floor = _pct([o[3] for o in pendel], 0.9) + 0.5
@@ -145,7 +212,7 @@ def refine(res: dict, cfg, samples, obs: list[tuple] | None) -> dict:
         by_band.setdefault(_band(o[1]), []).append(o)
     band_info = {}
     for b, lst in by_band.items():
-        full = [o for o in lst if o[5] >= 0.9 and o[2] is not None]
+        full = [o for o in lst if o[5] >= 0.9 and o[2] is not None and o[0] not in disturbed]
         ok = [o[3] for o in full if o[2] >= room - 0.3 and o[4] <= 1]
         cold = [o[3] for o in full if o[2] < room - 0.5]
         band_info[b] = {"uren": len(lst),
@@ -205,6 +272,10 @@ def refine(res: dict, cfg, samples, obs: list[tuple] | None) -> dict:
         res["delta_design"] = round(res["advice_supply_design"] - res["current_supply_design"], 1)
         res["delta_foot"] = round(res["advice_supply_foot"] - res["current_supply_foot"], 1)
 
+    res["recommended_curve"] = recommend_curve(
+        aa, bb, td, tb, floor, float(getattr(cfg, "min_supply", 20.0)),
+        float(getattr(cfg, "max_supply", 55.0)), getattr(cfg, "curve_limits", None))
+
     # 4. betrouwbaarheid en meldingen
     measured = sorted(b for b, i in band_info.items() if i["uren"] >= MIN_BAND_HOURS)
     res["measured_range"] = [measured[0], measured[-1] + BAND] if measured else None
@@ -214,6 +285,9 @@ def refine(res: dict, cfg, samples, obs: list[tuple] | None) -> dict:
         msgs.append(f"S1 ({td:.0f} °C) is doorgetrokken: er zijn nog geen metingen bij die "
                     f"buitentemperatuur" + (f" (koudste gemeten band {measured[0]} °C)" if measured else "")
                     + ". Neem S1 voorzichtig over.")
+    if defrost_ts:
+        msgs.append(f"{len(defrost_ts)} uur met ontdooien (en de 2 uur erna) niet gebruikt om de "
+                    f"benodigde aanvoer te bepalen.")
     if floor is not None:
         msgs.append(f"Anti-pendel-ondergrens {floor:.1f} °C ({f_src}), geldt tot {floor_upto:.0f} °C buiten.")
     res["messages"] = msgs

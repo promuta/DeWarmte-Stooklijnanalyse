@@ -14,7 +14,7 @@ def _keys_from_source():
     for f in ("sensor.py",):
         keys |= set(re.findall(r'_[tkw]\("([a-z0-9_]+)"', (COMP / f).read_text()))
         keys |= set(re.findall(r'Desc\(key="([a-z0-9_]+)"', (COMP / f).read_text()))
-    for f, suf in (("binary_sensor.py", "running"), ("image.py", "chart"), ("button.py", "recalc"), ("button.py", "reset_learning")):
+    for f, suf in (("binary_sensor.py", "running"), ("image.py", "chart"), ("button.py", "recalc"), ("button.py", "reset_learning"), ("button.py", "export"), ("sensor.py", "setting")):
         assert f'_{suf}"' in (COMP / f).read_text()
         keys.add(suf)
     return keys
@@ -44,7 +44,7 @@ def test_dashboard_is_read_only():
     doc = yaml.safe_load(text)
     ids = re.findall(r"\b([a-z_]+)\.p_[a-z0-9_]+", text)
     assert set(ids) <= {"sensor", "binary_sensor", "image", "button"}
-    assert ids.count("button") == 4          # alleen Herbereken (2 plekken)
+    assert ids.count("button") == 6          # alleen Herbereken (2 plekken)
     assert len(doc["views"]) == 5
 
 

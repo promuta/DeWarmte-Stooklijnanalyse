@@ -92,6 +92,10 @@ Wijzig je formules: werk ook de sectie "De berekening in detail" in `README.md` 
 `tests/test_analysis.py` groen (die herleidt de bekende woning uit de simulatie).
 
 ## Bekende valkuilen (eerder misgegaan)
+- **DeWarmte-stooklijn is vlak buiten S1/S2.** Reken de huidige lijn nooit lineair door buiten
+  S1..S2 (`live._piecewise`, `_current_line`). S2-advies = kruising advieslijn met ondergrens.
+- **Kamertemperatuur is niet altijd 'goed'**: ontdooien laat de kamer afkoelen; gebruik zulke
+  uren niet als bewijs dat de stooklijn te laag is.
 - **`floor` in de code = ondergrens** (anti-pendel, `supply_floor`, `floor_upto`), géén
   vloerverwarming. Het afgiftesysteem is `emitter_type` (vloer/gemengd/radiator/...).
   Hernoem `supply_floor` niet: dat is een unique_id-sleutel met historie.

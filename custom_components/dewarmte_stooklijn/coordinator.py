@@ -18,6 +18,7 @@ from . import models
 from homeassistant.helpers.storage import Store
 
 from . import learn
+from .advice_text import log_text, setting_text
 from .analysis import Config, HourSample, analyse, line_at
 from .const import *  # noqa: F403
 from .discovery import resolve_curve
@@ -129,7 +130,11 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
         if None in s1 or None in s2 or s1[0] == s2[0]:
             _LOGGER.warning("DeWarmte-stooklijn niet bruikbaar: S1=%s S2=%s", s1, s2)
             return None, None, None, info
-        return line_at(s1, s2, design), line_at(s1, s2, foot), "DeWarmte-stooklijn (S1/S2)", info
+        # DeWarmte volgt de lijn tussen S1 en S2 en houdt daarbuiten de aanvoer vast.
+        lo_t, hi_t = sorted((s1[0], s2[0]))
+        clamp_t = lambda t: min(hi_t, max(lo_t, t))
+        return (line_at(s1, s2, clamp_t(design)), line_at(s1, s2, clamp_t(foot)),
+                "DeWarmte-stooklijn (S1/S2)", info)
 
     # ---------------- update ----------------
     def _factor(self, entity_id: str | None, table: dict) -> float:
@@ -167,7 +172,8 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
         """5-minutenstatistieken (laatste 10 dagen) samenvatten per uur en blijvend bewaren."""
         o = self.opts
         learn_data = await self._load_learn()
-        ids = {k: o.get(k) for k in (CONF_OUTDOOR, CONF_ROOM, CONF_SUPPLY, CONF_ELEC_POWER)}
+        ids = {k: o.get(k) for k in (CONF_OUTDOOR, CONF_ROOM, CONF_SUPPLY, CONF_ELEC_POWER,
+                                     CONF_RETURN, CONF_HEAT_POWER)}
         store = learn_data.setdefault("obs", {})
         if ids[CONF_ELEC_POWER] and ids[CONF_OUTDOOR]:
             begin = end - timedelta(days=10)
@@ -182,13 +188,16 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
                 _LOGGER.warning("5-minutenstatistieken niet beschikbaar: %s", err)
                 st = {}
             fe = self._factor(ids[CONF_ELEC_POWER], POWER_FACTOR)
+            fh = self._factor(ids[CONF_HEAT_POWER], POWER_FACTOR) if ids[CONF_HEAT_POWER] else 1.0
             cols: dict[float, dict] = {}
             for key, eid in ids.items():
                 for row in st.get(eid, []) if eid else []:
                     if row.get("mean") is not None:
                         cols.setdefault(_ts(row["start"]), {})[key] = row["mean"]
             rows = [(ts, c.get(CONF_OUTDOOR), c.get(CONF_ROOM), c.get(CONF_SUPPLY),
-                     None if c.get(CONF_ELEC_POWER) is None else c[CONF_ELEC_POWER] * fe)
+                     None if c.get(CONF_ELEC_POWER) is None else c[CONF_ELEC_POWER] * fe,
+                     c.get(CONF_RETURN),
+                     None if c.get(CONF_HEAT_POWER) is None else c[CONF_HEAT_POWER] * fh)
                     for ts, c in cols.items()]
             new_obs = learn.hourly_obs(rows, float(o[CONF_MIN_RUN_ELEC]))
             for ob in new_obs[:-1]:  # laatste uur kan onvolledig zijn
@@ -198,6 +207,21 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
                 del store[k]
             await self._store.async_save(learn_data)
         return [tuple(v) for _, v in sorted(store.items(), key=lambda kv: int(kv[0]))]
+
+    def _curve_limits(self, curve_info: dict) -> dict:
+        """Stapgrootte en grenzen van de DeWarmte-stooklijnentiteiten (attributen step/min/max)."""
+        mapping = (curve_info or {}).get("mapping") or {}
+
+        def attr(key, name):
+            eid = mapping.get(key)
+            st = self.hass.states.get(eid) if eid else None
+            try:
+                return float(st.attributes.get(name)) if st else None
+            except (TypeError, ValueError):
+                return None
+
+        return {"out_step": attr(CONF_CURVE_S2_OUT, "step"), "sup_step": attr(CONF_CURVE_S2_SUP, "step"),
+                "s1_out_min": attr(CONF_CURVE_S1_OUT, "min"), "s2_out_max": attr(CONF_CURVE_S2_OUT, "max")}
 
     async def _async_update_data(self) -> dict:
         o = self.opts
@@ -312,6 +336,7 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
         chart = [hours[k] for k in keys if k >= c_ts]
         t1 = time.monotonic()
         result = await self.hass.async_add_executor_job(analyse, ana, cfg, chart)
+        cfg.curve_limits = self._curve_limits(curve_info)
         obs = await self._update_observations(end)
         result = await self.hass.async_add_executor_job(learn.refine, result, cfg, ana, obs)
         result["data_since"] = (dt_util.as_local(since_dt).isoformat(timespec="minutes")
@@ -331,14 +356,15 @@ class StooklijnCoordinator(DataUpdateCoordinator[dict]):
         result["last_run"] = dt_util.now().isoformat(timespec="seconds")
         _LOGGER.info(
             "Stooklijnanalyse: %d uren gelezen (%d analyse, %d grafiek), %d dagen, %d afgifte-uren, "
-            "%s pendeluren/%s aan, huidige lijn=%s (%s/%s), advies=%s/%s (%s), "
+            "%s pendeluren/%s aan, huidige lijn=%s (%s/%s), advies: %s (%s), "
             "min. modulatie=%s W (%s), status=%s, lezen %.2fs, rekenen %.2fs, totaal %.2fs",
             len(hours), len(ana), len(chart), result.get("days_used", 0),
             result.get("emitter_hours", 0), result.get("pendel_hours"), result.get("on_hours"),
             result.get("current_curve_source"), result.get("current_supply_design"),
-            result.get("current_supply_foot"), result.get("advice_supply_design"),
-            result.get("advice_supply_foot"), cfg.advice_mode, result.get("min_modulation_w"),
+            result.get("current_supply_foot"), log_text(result), cfg.advice_mode, result.get("min_modulation_w"),
             result.get("min_modulation_source"), result["status"], t_read, t_calc,
             time.monotonic() - t0,
         )
+        result["setting_text"] = setting_text(result)
+        result.setdefault("last_export", getattr(self, "last_export", None))
         return result

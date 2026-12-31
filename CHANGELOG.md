@@ -40,6 +40,23 @@
 
 # Changelog
 
+## 0.8.1
+- Advies overal als *Stel in de DeWarmte-app in: S1 … → … · S2 … → …* (nieuwe sensor
+  *Stooklijnadvies*, dashboard en logboek). *Advies aanvoer bij ontwerptemp/voetpunt* heten nu
+  *Advieslijn bij …* en staan onder Diagnose.
+- Knop *Exporteer data*: export van meetdata, leerdata, instellingen (zonder wachtwoorden) en
+  analyse naar `/config/dewarmte_stooklijn_export/`. Download via een ondertekende link (1 uur
+  geldig) op het dashboard (tab Status) en in een melding.
+
+## 0.8.0
+- S1/S2 voor DeWarmte: S1 = ontwerptemperatuur, S2 = waar de lijn de ondergrens tegen pendelen
+  bereikt. DeWarmte houdt de aanvoer buiten S1/S2 vast; daardoor zakt hij boven S2 niet meer
+  onder de ondergrens. Advies afgerond op de stapgrootte van de DeWarmte-entiteiten.
+- Huidige DeWarmte-lijn buiten S1/S2 vlak gerekend.
+- Leren: uren met ontdooien en de 2 uur erna tellen niet mee voor de benodigde aanvoer.
+- Dashboard: S1/S2-blok met buiten- en aanvoertemperatuur; COP-meter toont 'Niet beschikbaar'
+  als de pomp niet draait. Voetpunttemperatuur naar Geavanceerd.
+
 ## 0.7.1
 - Afgiftesysteem: nieuwe keuze *Gemengd (radiatoren + vloer)*; staat weer onder Analyse.
 - Gefitte afgifte-exponent blijft binnen ±0,15 van het gekozen afgiftesysteem.

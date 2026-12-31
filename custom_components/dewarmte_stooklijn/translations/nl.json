@@ -117,15 +117,13 @@
               "advice_mode": "Adviesmodus",
               "target_room_temp": "Gewenste kamertemperatuur",
               "design_temp": "Ontwerptemperatuur buiten (S1)",
-              "foot_temp": "Voetpunttemperatuur buiten (S2)",
               "heat_pump_model": "Warmtepompmodel",
               "emitter_type": "Afgiftesysteem"
             },
             "data_description": {
               "advice_mode": "Efficiënt: advieslijn volgt de benodigde aanvoer (laagste temperatuur, bij zacht weer kortere cycli). Weinig starts: lijn blijft over het hele bereik boven de anti-pendel-ondergrens.",
               "target_room_temp": "0 = mediaan van de gemeten kamertemperatuur.",
-              "design_temp": "Koudste buitentemperatuur waarvoor het advies moet volstaan; tevens het S1-punt in de DeWarmte-app. Standaard -10 °C.",
-              "foot_temp": "Het S2-punt waarop de lijn wordt uitgedrukt; heeft geen invloed op de lijn zelf. Standaard +15 °C.",
+              "design_temp": "Koudste buitentemperatuur waarvoor de stooklijn moet volstaan; tevens het geadviseerde S1-punt. Onder S1 houdt DeWarmte de aanvoer vast. Standaard -10 °C.",
               "heat_pump_model": "Bepaalt de standaard minimale modulatie (Pomp MP 2350 W, Pomp AO 1400 W). Automatisch = herkend uit de DeWarmte-entiteiten.",
               "emitter_type": "Bepaalt de startwaarde van de afgifte-exponent. Uit je data wordt de exponent verfijnd, binnen ±0,15 van deze waarde. Kies gemengd bij radiatoren én vloerverwarming."
             }
@@ -149,7 +147,8 @@
               "min_supply": "Minimale aanvoer advies",
               "max_supply": "Maximale aanvoer advies",
               "days": "Analyseperiode",
-              "chart_days": "Grafiekperiode"
+              "chart_days": "Grafiekperiode",
+              "foot_temp": "Voetpunttemperatuur buiten (S2)"
             },
             "data_description": {
               "modulation_percentile": "Alleen bij minimale modulatie = 0. Lager = conservatiever (standaard 10).",
@@ -168,7 +167,8 @@
               "min_supply": "Advies komt nooit lager dan deze waarde.",
               "max_supply": "Advies komt nooit hoger dan deze waarde.",
               "days": "Aantal dagen historie voor de berekening van het advies.",
-              "chart_days": "Periode van de punten in de stooklijngrafiek. 0 = huidig stookseizoen vanaf 1 september."
+              "chart_days": "Periode van de punten in de stooklijngrafiek. 0 = huidig stookseizoen vanaf 1 september.",
+              "foot_temp": "Alleen voor de sensoren 'Advies aanvoer bij voetpunt'. Het geadviseerde S2-punt wordt berekend: waar de lijn de ondergrens tegen pendelen bereikt."
             }
           }
         }

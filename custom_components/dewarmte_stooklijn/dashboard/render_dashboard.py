@@ -25,8 +25,10 @@ HERE = Path(__file__).resolve().parent
 
 # key -> (domein, entiteitsnaam) ; moet overeenkomen met sensor.py / binary_sensor.py / image.py / button.py
 ENTITIES = {
-    "advice_design": ("sensor", "Advies aanvoer bij ontwerptemp"),
-    "advice_foot": ("sensor", "Advies aanvoer bij voetpunt"),
+    "advice_design": ("sensor", "Advieslijn bij ontwerptemp"),
+    "advice_foot": ("sensor", "Advieslijn bij voetpunt"),
+    "setting": ("sensor", "Stooklijnadvies"),
+    "export": ("button", "Exporteer data"),
     "current_design": ("sensor", "Huidige aanvoer bij ontwerptemp"),
     "current_foot": ("sensor", "Huidige aanvoer bij voetpunt"),
     "measured_design": ("sensor", "Gemeten aanvoer bij ontwerptemp"),

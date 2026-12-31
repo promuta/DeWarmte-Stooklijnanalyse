@@ -44,8 +44,8 @@ def _w(key, name, res, **kw):
 
 # ---------------- analyse-sensoren ----------------
 SENSORS: tuple[Desc, ...] = (
-    _t("advice_design", "Advies aanvoer bij ontwerptemp", "advice_supply_design"),
-    _t("advice_foot", "Advies aanvoer bij voetpunt", "advice_supply_foot"),
+    _t("advice_design", "Advieslijn bij ontwerptemp", "advice_supply_design", entity_category=DIAG),
+    _t("advice_foot", "Advieslijn bij voetpunt", "advice_supply_foot", entity_category=DIAG),
     _t("current_design", "Huidige aanvoer bij ontwerptemp", "current_supply_design"),
     _t("current_foot", "Huidige aanvoer bij voetpunt", "current_supply_foot"),
     _t("measured_design", "Gemeten aanvoer bij ontwerptemp", "measured_supply_design", entity_category=DIAG),
@@ -110,7 +110,7 @@ STATUS_ATTRS = (
     "target_supply_foot", "r2_target_curve", "measured_supply_design", "measured_supply_foot",
     "r2_current_curve", "pendel_hours", "on_hours", "pendel_ratio", "pendel_per_band",
     "advice_mode", "advice_range", "floor_upto", "floor_source", "n_source", "learn_hours",
-    "measured_range", "s1_extrapolated", "data_since", "design_temp", "foot_temp", "hp_model", "runs",
+    "measured_range", "s1_extrapolated", "data_since", "setting_text", "last_export", "recommended_curve", "defrost_hours", "design_temp", "foot_temp", "hp_model", "runs",
     "runs_per_day", "avg_run_hours", "heat_power_24h_w", "heat_demand_24h_w", "t_out_24h", "analysis_from", "chart_from", "chart_days", "chart_run_hours",
     "missing_statistics", "last_run",
 )
@@ -120,6 +120,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     coord = entry.runtime_data
     ents: list[SensorEntity] = [StooklijnSensor(coord, entry, d) for d in SENSORS]
     ents += [LiveSensor(coord, entry, d) for d in LIVE_SENSORS]
+    ents.append(SettingTextSensor(coord, entry))
     async_add_entities(ents)
 
 
@@ -185,3 +186,30 @@ class LiveSensor(CoordinatorEntity, SensorEntity):
     def native_value(self):
         c = self.coordinator
         return live.compute(c.live_values(), c.data, c.opts).get(self.entity_description.key_res)
+
+class SettingTextSensor(CoordinatorEntity, SensorEntity):
+    """'Stel in de DeWarmte-app in: S1 ... · S2 ...' met de punten als attributen."""
+    _attr_has_entity_name = True
+    _attr_name = "Stooklijnadvies"
+    _attr_icon = "mdi:clipboard-text-outline"
+
+    def __init__(self, coord, entry) -> None:
+        super().__init__(coord)
+        self._attr_unique_id = f"{entry.entry_id}_setting"
+        self._attr_device_info = device_info(entry)
+
+    @property
+    def native_value(self):
+        d = self.coordinator.data or {}
+        return d.get("setting_text") or "Nog geen advies"
+
+    @property
+    def extra_state_attributes(self):
+        rec = (self.coordinator.data or {}).get("recommended_curve") or {}
+        out = {}
+        for n in ("s1", "s2"):
+            p = rec.get(n)
+            if p:
+                out[f"{n}_buiten"], out[f"{n}_aanvoer"] = p[0], p[1]
+                out[f"{n}_reden"] = rec.get(f"{n}_reden")
+        return out
